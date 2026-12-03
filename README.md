@@ -4,4 +4,6 @@
 
 ![khoatadev neofetch](assets/neofetch.svg)
 
+![khoatadev contribution snake](assets/snake.svg)
+
 </div>

@@ -35,7 +35,7 @@
     - Targeted test: `go test -race ./internal/github/... ./internal/render/...` pass (mock `httptest.Server` cho GraphQL success, token fallback, lỗi HTTP/GraphQL, streak hôm nay = 0 vẫn nối từ hôm qua, 0 bytes language không chia cho 0, privacy assertion không xuất tên repo private, `neofetch.svg` valid XML).
     - Chạy full verify suite (`test -z "$(gofmt -l .)" && go vet ./... && go test -race ./... && go build ./...`) 1 lần cuối task pass không lỗi.
 
-### [ ] T03 — Retro Pixel Contribution Snake & GitHub Actions Daily Automation
+### [x] T03 — Retro Pixel Contribution Snake & GitHub Actions Daily Automation
 - **Mô tả lát cắt**: Hoàn thiện tích hợp `assets/snake.svg` trong `README.md` kèm SVG placeholder CRT hợp lệ trước lần chạy Actions đầu tiên; tạo workflow `.github/workflows/update-profile.yml` chạy hàng ngày (`0 0 * * *` UTC) + `workflow_dispatch` + `push` có path-filter chống vòng lặp (chạy `Platane/snk@v3` với bảng màu CRT phosphor/amber, chạy Go generator với `PROFILE_TOKEN` -> `GITHUB_TOKEN` fallback, chạy full Go test guard, và auto-commit `[skip ci]` chỉ khi có `git diff`); bổ sung test xác nhận `README.md` và toàn bộ SVG assets hợp lệ.
 - **SPEC refs**: `SPEC §3 Flow 3, §4 Stack & ADRs, §5 Edge Cases & Constraints, §6 Acceptance Criteria`
 - **Depends on**: T02
@@ -55,3 +55,4 @@
 
 ## Ghi chú sai lệch so với SPEC (Deviations Log)
 *(Session thực thi ghi lại tại đây nếu có thay đổi đã được user duyệt khác với `SPEC.md` ban đầu — định dạng: `- [Txx] Mô tả ngắn thay đổi & lý do`)*
+- [T03] Added `internal/render/snake.go` (placeholder generator, create-if-missing) beyond the listed Files, to keep `readme.go`/`main.go` focused.

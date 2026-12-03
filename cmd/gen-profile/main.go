@@ -71,6 +71,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
 		return 1
 	}
+	snakePath := filepath.Join(*outDir, "assets", "snake.svg")
+	if _, err := render.EnsureSnakePlaceholder(snakePath); err != nil {
+		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
+		return 1
+	}
 	readmePath := filepath.Join(*outDir, "README.md")
 	if err := render.WriteREADME(readmePath, cfg); err != nil {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)

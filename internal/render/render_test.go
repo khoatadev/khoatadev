@@ -227,3 +227,52 @@ func TestREADMEEmbedsNeofetch(t *testing.T) {
 		t.Errorf("README must embed banner then neofetch:\n%s", md)
 	}
 }
+
+func TestREADMEEmbedsAllAssetsInOrder(t *testing.T) {
+	md := README(testConfig())
+	b := strings.Index(md, "](assets/banner.svg)")
+	n := strings.Index(md, "](assets/neofetch.svg)")
+	s := strings.Index(md, "](assets/snake.svg)")
+	if b < 0 || n < 0 || s < 0 || !(b < n && n < s) {
+		t.Errorf("assets missing or out of order (banner=%d neofetch=%d snake=%d)", b, n, s)
+	}
+}
+
+func TestSnakePlaceholderValidAndSelfContained(t *testing.T) {
+	svg := SnakePlaceholder()
+	assertValidXML(t, []byte(svg))
+	for _, bad := range []string{"<script", "http://fonts", "<image", "@import"} {
+		if strings.Contains(svg, bad) {
+			t.Errorf("placeholder contains %q", bad)
+		}
+	}
+}
+
+func TestEnsureSnakePlaceholderDoesNotOverwrite(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "assets", "snake.svg")
+	created, err := EnsureSnakePlaceholder(p)
+	if err != nil || !created {
+		t.Fatalf("first call: created=%v err=%v", created, err)
+	}
+	if err := os.WriteFile(p, []byte("<svg/>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	created, err = EnsureSnakePlaceholder(p)
+	if err != nil || created {
+		t.Fatalf("second call: created=%v err=%v", created, err)
+	}
+	if got, _ := os.ReadFile(p); string(got) != "<svg/>" {
+		t.Errorf("existing snake overwritten: %q", got)
+	}
+}
+
+func TestGeneratedAssetsValid(t *testing.T) {
+	for _, name := range []string{"banner.svg", "neofetch.svg", "snake.svg"} {
+		data, err := os.ReadFile(filepath.Join("..", "..", "assets", name))
+		if err != nil {
+			t.Errorf("assets/%s missing: %v", name, err)
+			continue
+		}
+		assertValidXML(t, data)
+	}
+}
