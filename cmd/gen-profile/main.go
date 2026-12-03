@@ -2,13 +2,16 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/khoatadev/khoatadev/internal/config"
+	"github.com/khoatadev/khoatadev/internal/github"
 	"github.com/khoatadev/khoatadev/internal/render"
 )
 
@@ -25,7 +28,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
-	_ = offline // consumed by live GitHub stats in a later task
 
 	cfg, err := config.Load(*configPath)
 	if err != nil {
@@ -36,8 +38,36 @@ func run(args []string, stdout, stderr io.Writer) int {
 		cfg.Username = u
 	}
 
+	// Fetch stats before writing anything so failures never clobber assets.
+	var stats *github.GitHubStats
+	if *offline {
+		stats = github.OfflineFixture()
+	} else {
+		token, err := github.ResolveToken(os.Getenv)
+		if err != nil {
+			fmt.Fprintf(stderr, "gen-profile: %v\n", err)
+			return 1
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		stats, err = github.NewClient(token).Fetch(ctx, github.Options{
+			Username:         cfg.Username,
+			TopLanguages:     cfg.Stats.TopLanguagesLimit,
+			ExcludeLanguages: cfg.Stats.ExcludeLanguages,
+		})
+		if err != nil {
+			fmt.Fprintf(stderr, "gen-profile: %v\n", err)
+			return 1
+		}
+	}
+
 	bannerPath := filepath.Join(*outDir, "assets", "banner.svg")
 	if err := render.WriteBanner(bannerPath, cfg); err != nil {
+		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
+		return 1
+	}
+	neofetchPath := filepath.Join(*outDir, "assets", "neofetch.svg")
+	if err := render.WriteNeofetch(neofetchPath, cfg, stats); err != nil {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
 		return 1
 	}
@@ -46,6 +76,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
 		return 1
 	}
-	fmt.Fprintf(stdout, "generated %s\ngenerated %s\n", bannerPath, readmePath)
+	fmt.Fprintf(stdout, "generated %s\ngenerated %s\ngenerated %s\n", bannerPath, neofetchPath, readmePath)
 	return 0
 }

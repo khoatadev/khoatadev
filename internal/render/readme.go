@@ -12,6 +12,7 @@ func README(cfg *config.ProfileConfig) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "<div align=\"center\">\n\n")
 	fmt.Fprintf(&b, "![%s banner](assets/banner.svg)\n\n", cfg.Username)
+	fmt.Fprintf(&b, "![%s neofetch](assets/neofetch.svg)\n\n", cfg.Username)
 	fmt.Fprintf(&b, "</div>\n")
 	return b.String()
 }

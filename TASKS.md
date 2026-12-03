@@ -19,7 +19,7 @@
     - Targeted test: `go test -race ./internal/config/... ./internal/render/...` pass (bao gồm test validate config, XML escaping `<>&"'`, và parse `assets/banner.svg` hợp lệ bằng `encoding/xml`).
     - Chạy full verify suite (`test -z "$(gofmt -l .)" && go vet ./... && go test -race ./... && go build ./...`) 1 lần cuối task pass không lỗi.
 
-### [ ] T02 — Neofetch CRT Card, Live GitHub GraphQL Stats & Mini Language Bar Chart
+### [x] T02 — Neofetch CRT Card, Live GitHub GraphQL Stats & Mini Language Bar Chart
 - **Mô tả lát cắt**: Xây dựng GitHub GraphQL client (`internal/github`) hỗ trợ ưu tiên `PROFILE_TOKEN` -> fallback `GITHUB_TOKEN` -> chế độ `--offline` deterministic fixture; tổng hợp commits, stars, repos, followers, current/longest streak (kể cả khi hôm nay chưa commit) và top languages (đảm bảo tuyệt đối không lộ tên repo private); render `assets/neofetch.svg` (ASCII art bên trái + specs, live stats & mini terminal bar chart `[████████░░]` bên phải); nối vào CLI và cập nhật `README.md`.
 - **SPEC refs**: `SPEC §3 Flow 2, §4 Data Model & Interfaces, §5 Edge Cases & Constraints`
 - **Depends on**: T01

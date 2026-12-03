@@ -3,6 +3,7 @@ package render
 import (
 	"bytes"
 	"encoding/xml"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/khoatadev/khoatadev/internal/config"
+	"github.com/khoatadev/khoatadev/internal/github"
 )
 
 func testConfig() *config.ProfileConfig {
@@ -156,4 +158,72 @@ func TestGeneratedBannerAssetValid(t *testing.T) {
 		t.Skipf("assets/banner.svg not generated: %v", err)
 	}
 	assertValidXML(t, data)
+}
+
+func TestTextBar(t *testing.T) {
+	tests := []struct {
+		pct  float64
+		want string
+	}{
+		{0, "[░░░░░░░░░░]"},
+		{42.1, "[████░░░░░░]"},
+		{100, "[██████████]"},
+		{150, "[██████████]"},
+		{-5, "[░░░░░░░░░░]"},
+	}
+	for _, tt := range tests {
+		if got := textBar(tt.pct, 10); got != tt.want {
+			t.Errorf("textBar(%v) = %q, want %q", tt.pct, got, tt.want)
+		}
+	}
+}
+
+func TestNeofetchValidXMLAndContent(t *testing.T) {
+	cfg := testConfig()
+	cfg.Neofetch.Title = `a<b>&"c"`
+	cfg.Neofetch.Fields = []config.Field{{Key: "OS", Value: strings.Repeat("v", 200)}}
+	stats := github.OfflineFixture()
+	svg := Neofetch(cfg, stats)
+	assertValidXML(t, []byte(svg))
+	for _, want := range []string{colorBackground, colorPhosphor, colorAmber, "scanlines", "[████", "42.1%", "&lt;b&gt;", "1234", "Streak"} {
+		if !strings.Contains(svg, want) {
+			t.Errorf("neofetch missing %q", want)
+		}
+	}
+	if strings.Contains(svg, strings.Repeat("v", 60)) {
+		t.Error("long field value was not truncated")
+	}
+	for _, bad := range []string{"<script", "<image", "@import", "http://fonts", "https://fonts"} {
+		if strings.Contains(svg, bad) {
+			t.Errorf("neofetch contains forbidden %q", bad)
+		}
+	}
+}
+
+func TestNeofetchNoLanguages(t *testing.T) {
+	stats := github.OfflineFixture()
+	stats.TopLanguages = nil
+	svg := Neofetch(testConfig(), stats)
+	assertValidXML(t, []byte(svg))
+	if strings.Contains(svg, "Top Languages") {
+		t.Error("language section should be omitted when there are none")
+	}
+}
+
+func TestNeofetchPrivacyAndLayout(t *testing.T) {
+	svg := Neofetch(testConfig(), github.OfflineFixture())
+	var w int
+	if _, err := fmt.Sscanf(svg[strings.Index(svg, `width="`):], `width="%d"`, &w); err != nil || w <= 0 {
+		t.Fatalf("cannot read width: %v", err)
+	}
+	if strings.Contains(svg, "private") {
+		t.Error("neofetch must not mention private repositories")
+	}
+}
+
+func TestREADMEEmbedsNeofetch(t *testing.T) {
+	md := README(testConfig())
+	if strings.Index(md, "](assets/banner.svg)") > strings.Index(md, "](assets/neofetch.svg)") || !strings.Contains(md, "](assets/neofetch.svg)") {
+		t.Errorf("README must embed banner then neofetch:\n%s", md)
+	}
 }
