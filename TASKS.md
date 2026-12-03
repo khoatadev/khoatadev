@@ -3,7 +3,7 @@
 > **Trạng thái**: `[ ]` Chưa làm · `[~]` Đang làm · `[x]` Hoàn thành
 > **Tài liệu liên quan**: [SPEC.md](./SPEC.md) · [AGENTS.md](./AGENTS.md)
 
-### [ ] T01 — Walking Skeleton: Config, CRT ASCII Banner SVG & README Assembly
+### [x] T01 — Walking Skeleton: Config, CRT ASCII Banner SVG & README Assembly
 - **Mô tả lát cắt**: Khởi tạo Go module (`go 1.24`, stdlib-only), file `profile.config.json`, bộ đọc & validate config (`internal/config`), bộ helper CRT SVG + renderer cho `assets/banner.svg` (FIGlet `"khoatadev"` + static MOTD + scanlines), renderer lắp ghép `README.md` (`internal/render`), và CLI `cmd/gen-profile` hỗ trợ cờ `--offline` (ghi file atomic) kèm unit/smoke tests.
 - **SPEC refs**: `SPEC §3 Flow 1, §4 Stack & Folder Structure, §4 Data Model & Interfaces, §5 Edge Cases`
 - **Depends on**: None
