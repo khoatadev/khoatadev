@@ -66,8 +66,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
 		return 1
 	}
-	neofetchPath := filepath.Join(*outDir, "assets", "neofetch.svg")
-	if err := render.WriteNeofetch(neofetchPath, cfg, stats); err != nil {
+	sheetPath := filepath.Join(*outDir, "assets", "sheet.svg")
+	if err := render.WriteSheet(sheetPath, cfg, stats); err != nil {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
 		return 1
 	}
@@ -81,6 +81,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
 		return 1
 	}
-	fmt.Fprintf(stdout, "generated %s\ngenerated %s\ngenerated %s\n", headerPath, neofetchPath, readmePath)
+	fmt.Fprintf(stdout, "generated %s\ngenerated %s\ngenerated %s\n", headerPath, sheetPath, readmePath)
 	return 0
 }

@@ -14,10 +14,11 @@ const (
 	defaultUsername          = "khoatadev"
 	defaultTopLanguagesLimit = 5
 	maxTopLanguagesLimit     = 8
+	maxSpecs                 = 8
 )
 
-// Field is a single key/value row in the neofetch card.
-type Field struct {
+// Spec is a single key/value row in the spec sheet.
+type Spec struct {
 	Key   string `json:"key"`
 	Value string `json:"value"`
 }
@@ -30,13 +31,6 @@ type Header struct {
 	Tagline  string `json:"tagline"`
 }
 
-// Neofetch configures assets/neofetch.svg.
-type Neofetch struct {
-	Title      string   `json:"title"`
-	AsciiLines []string `json:"asciiLines"`
-	Fields     []Field  `json:"fields"`
-}
-
 // Stats configures GitHub stats aggregation.
 type Stats struct {
 	TopLanguagesLimit int      `json:"topLanguagesLimit"`
@@ -45,10 +39,10 @@ type Stats struct {
 
 // ProfileConfig is the root of profile.config.json.
 type ProfileConfig struct {
-	Username string   `json:"username"`
-	Header   Header   `json:"header"`
-	Neofetch Neofetch `json:"neofetch"`
-	Stats    Stats    `json:"stats"`
+	Username string `json:"username"`
+	Header   Header `json:"header"`
+	Specs    []Spec `json:"specs"`
+	Stats    Stats  `json:"stats"`
 }
 
 // Load reads, decodes, defaults and validates the config file at path.
@@ -90,12 +84,12 @@ func (c *ProfileConfig) applyDefaults() {
 // Validate checks required fields and ranges.
 func (c *ProfileConfig) Validate() error {
 	var errs []error
-	if len(c.Neofetch.AsciiLines) == 0 {
-		errs = append(errs, errors.New("neofetch.asciiLines must be non-empty"))
+	if len(c.Specs) > maxSpecs {
+		errs = append(errs, fmt.Errorf("specs must have at most %d entries, got %d", maxSpecs, len(c.Specs)))
 	}
-	for i, f := range c.Neofetch.Fields {
-		if strings.TrimSpace(f.Key) == "" {
-			errs = append(errs, fmt.Errorf("neofetch.fields[%d].key must be non-empty", i))
+	for i, sp := range c.Specs {
+		if strings.TrimSpace(sp.Key) == "" {
+			errs = append(errs, fmt.Errorf("specs[%d].key must be non-empty", i))
 		}
 	}
 	if l := c.Stats.TopLanguagesLimit; l < 1 || l > maxTopLanguagesLimit {

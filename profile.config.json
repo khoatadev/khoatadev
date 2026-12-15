@@ -6,44 +6,12 @@
     "location": "VN",
     "tagline": "go, typescript, gentoo. builds small sharp tools."
   },
-  "neofetch": {
-    "title": "khoatadev@github",
-    "asciiLines": [
-      "    .--.    ",
-      "   |o_o |   ",
-      "   |:_/ |   ",
-      "  //   \\ \\  ",
-      " (|     | ) ",
-      "/'\\_   _/`\\ ",
-      "\\___)=(___/ "
-    ],
-    "fields": [
-      {
-        "key": "OS",
-        "value": "Gentoo Linux"
-      },
-      {
-        "key": "Shell",
-        "value": "bash"
-      },
-      {
-        "key": "Editor",
-        "value": "Neovim"
-      },
-      {
-        "key": "Location",
-        "value": "Vietnam"
-      },
-      {
-        "key": "Role",
-        "value": "Software Developer"
-      },
-      {
-        "key": "Stack",
-        "value": "Go, TypeScript"
-      }
-    ]
-  },
+  "specs": [
+    { "key": "OS", "value": "Gentoo Linux" },
+    { "key": "Shell", "value": "bash" },
+    { "key": "Editor", "value": "Neovim" },
+    { "key": "Stack", "value": "Go, TypeScript" }
+  ],
   "stats": {
     "topLanguagesLimit": 5,
     "excludeLanguages": []

@@ -23,8 +23,11 @@ func testConfig() *config.ProfileConfig {
 			Location: "VN",
 			Tagline:  "go, typescript <&> gentoo",
 		},
-		Neofetch: config.Neofetch{AsciiLines: []string{"x"}},
-		Stats:    config.Stats{TopLanguagesLimit: 5},
+		Specs: []config.Spec{
+			{Key: "OS", Value: "Gentoo Linux"},
+			{Key: "Stack", Value: "Go, TypeScript"},
+		},
+		Stats: config.Stats{TopLanguagesLimit: 5},
 	}
 }
 
@@ -279,74 +282,150 @@ func TestGeneratedHeaderAssetValid(t *testing.T) {
 	assertValidXML(t, data)
 }
 
-func TestTextBar(t *testing.T) {
+func TestFormatInt(t *testing.T) {
 	tests := []struct {
-		pct  float64
+		in   int
 		want string
 	}{
-		{0, "[░░░░░░░░░░]"},
-		{42.1, "[████░░░░░░]"},
-		{100, "[██████████]"},
-		{150, "[██████████]"},
-		{-5, "[░░░░░░░░░░]"},
+		{0, "0"}, {7, "7"}, {999, "999"}, {1000, "1,000"}, {1234, "1,234"},
+		{12345, "12,345"}, {1234567, "1,234,567"}, {-1234, "-1,234"},
 	}
 	for _, tt := range tests {
-		if got := textBar(tt.pct, 10); got != tt.want {
-			t.Errorf("textBar(%v) = %q, want %q", tt.pct, got, tt.want)
+		if got := formatInt(tt.in); got != tt.want {
+			t.Errorf("formatInt(%d) = %q, want %q", tt.in, got, tt.want)
 		}
 	}
 }
 
-func TestNeofetchValidXMLAndContent(t *testing.T) {
+func TestBarFillWidth(t *testing.T) {
+	tests := []struct {
+		pct  float64
+		want int
+	}{{-5, 0}, {0, 0}, {25, 100}, {50, 200}, {100, 400}, {150, 400}}
+	for _, tt := range tests {
+		if got := barFillWidth(tt.pct, 400); got != tt.want {
+			t.Errorf("barFillWidth(%v) = %d, want %d", tt.pct, got, tt.want)
+		}
+	}
+	if bar := rectBar(0, 0, 100, 8, 0, tokFG); strings.Count(bar, "<rect") != 1 {
+		t.Errorf("0%% bar should render the track only: %s", bar)
+	}
+}
+
+func TestSheetValidXMLAndContent(t *testing.T) {
 	cfg := testConfig()
-	cfg.Neofetch.Title = `a<b>&"c"`
-	cfg.Neofetch.Fields = []config.Field{{Key: "OS", Value: strings.Repeat("v", 200)}}
+	cfg.Specs = []config.Spec{
+		{Key: `a<b>&"c"`, Value: `v<&>'"`},
+		{Key: "Long", Value: strings.Repeat("v", 200)},
+	}
 	stats := github.OfflineFixture()
-	svg := Neofetch(cfg, stats)
+	svg := Sheet(cfg, stats)
 	assertValidXML(t, []byte(svg))
-	for _, want := range []string{colorBackground, colorPhosphor, colorAmber, "scanlines", "[████", "42.1%", "&lt;b&gt;", "1234", "Streak"} {
+	for _, want := range []string{
+		`width="840"`, "01", "SPEC", "02", "STATS", "03", "LANGUAGES",
+		"COMMITS", "STARS", "REPOS", "FOLLOWERS", "STREAK", "LONGEST",
+		">1,234<", ">42.1<", `text-anchor="end"`, `font-size="28"`,
+		tokAcc.dark, tokBG.dark, tokRule.dark, "@media (prefers-color-scheme: light)",
+		"A&lt;B&gt;&amp;&quot;C&quot;", "v&lt;&amp;&gt;&apos;&quot;",
+	} {
 		if !strings.Contains(svg, want) {
-			t.Errorf("neofetch missing %q", want)
+			t.Errorf("sheet missing %q", want)
 		}
 	}
-	if strings.Contains(svg, strings.Repeat("v", 60)) {
-		t.Error("long field value was not truncated")
+	for _, stat := range []string{fmt.Sprintf(">%dd<", stats.CurrentStreak), fmt.Sprintf(">%dd<", stats.LongestStreak)} {
+		if !strings.Contains(svg, stat) {
+			t.Errorf("sheet missing streak %q", stat)
+		}
 	}
-	for _, bad := range []string{"<script", "<image", "@import", "http://fonts", "https://fonts"} {
+	if strings.Contains(svg, strings.Repeat("v", 40)) {
+		t.Error("long spec value was not truncated")
+	}
+	for _, bad := range append(forbiddenMarkup(), "░", "█", "Tux", "private") {
 		if strings.Contains(svg, bad) {
-			t.Errorf("neofetch contains forbidden %q", bad)
+			t.Errorf("sheet contains forbidden %q", bad)
 		}
 	}
 }
 
-func TestNeofetchNoLanguages(t *testing.T) {
+func TestSheetLanguageBarsProportional(t *testing.T) {
+	stats := github.OfflineFixture()
+	stats.TopLanguages = []github.Language{{Name: "Go", Percent: 50}, {Name: "TS", Percent: 25}, {Name: "C", Percent: 0}}
+	svg := Sheet(testConfig(), stats)
+	assertValidXML(t, []byte(svg))
+	half, quarter := barFillWidth(50, sheetLangTrackW), barFillWidth(25, sheetLangTrackW)
+	if !strings.Contains(svg, fmt.Sprintf(`width="%d" height="8" fill="%s"`, half, tokAcc.dark)) {
+		t.Errorf("top language fill must be accent with width %d", half)
+	}
+	if !strings.Contains(svg, fmt.Sprintf(`width="%d" height="8" fill="%s"`, quarter, tokFG.dark)) {
+		t.Errorf("second language fill must be fg with width %d", quarter)
+	}
+	if half != 2*quarter {
+		t.Errorf("fills not proportional: %d vs %d", half, quarter)
+	}
+	if got := strings.Count(svg, fmt.Sprintf(`width="%d" height="8"`, sheetLangTrackW)); got != 3 {
+		t.Errorf("want 3 full-width tracks, got %d", got)
+	}
+}
+
+func TestSheetNoLanguagesNoSpecs(t *testing.T) {
+	cfg := testConfig()
+	cfg.Specs = nil
 	stats := github.OfflineFixture()
 	stats.TopLanguages = nil
-	svg := Neofetch(testConfig(), stats)
+	svg := Sheet(cfg, stats)
 	assertValidXML(t, []byte(svg))
-	if strings.Contains(svg, "Top Languages") {
-		t.Error("language section should be omitted when there are none")
+	if !strings.Contains(svg, ">no data<") {
+		t.Error("empty languages should show 'no data'")
+	}
+	if !strings.Contains(svg, ">SPEC<") || !strings.Contains(svg, ">1,234<") {
+		t.Error("layout must hold with 0 specs")
+	}
+	if strings.Contains(Sheet(cfg, nil), "NaN") {
+		t.Error("nil stats must render cleanly")
 	}
 }
 
-func TestNeofetchPrivacyAndLayout(t *testing.T) {
-	svg := Neofetch(testConfig(), github.OfflineFixture())
-	var w int
-	if _, err := fmt.Sscanf(svg[strings.Index(svg, `width="`):], `width="%d"`, &w); err != nil || w <= 0 {
-		t.Fatalf("cannot read width: %v", err)
+func TestSheetLargeNumbersFitCell(t *testing.T) {
+	stats := github.OfflineFixture()
+	stats.TotalCommits = 1234567
+	svg := Sheet(testConfig(), stats)
+	assertValidXML(t, []byte(svg))
+	if !strings.Contains(svg, ">1,234,567<") {
+		t.Error("million-scale numbers must use thousands separators")
 	}
-	if strings.Contains(svg, "private") {
-		t.Error("neofetch must not mention private repositories")
+	if w := textWidth("1,234,567", styleNumeral); w > sheetStatsColW {
+		t.Errorf("numeral width %v exceeds cell %d", w, sheetStatsColW)
+	}
+}
+
+func TestSheetHeightGrowsWithSpecsAndLanguages(t *testing.T) {
+	small := testConfig()
+	small.Specs = nil
+	big := testConfig()
+	big.Specs = make([]config.Spec, 8)
+	for i := range big.Specs {
+		big.Specs[i] = config.Spec{Key: "k", Value: "v"}
+	}
+	st := github.OfflineFixture()
+	if h1, h2 := svgHeight(t, Sheet(small, st)), svgHeight(t, Sheet(big, st)); h2 <= h1 {
+		t.Errorf("8 specs height %d should exceed 0 specs height %d", h2, h1)
+	}
+}
+
+func TestSheetPrivacy(t *testing.T) {
+	svg := Sheet(testConfig(), github.OfflineFixture())
+	if strings.Contains(strings.ToLower(svg), "private") {
+		t.Error("sheet must not mention private repositories")
 	}
 }
 
 func TestREADMEEmbedsAllAssetsInOrder(t *testing.T) {
 	md := README(testConfig())
 	b := strings.Index(md, "](assets/header.svg)")
-	n := strings.Index(md, "](assets/neofetch.svg)")
+	n := strings.Index(md, "](assets/sheet.svg)")
 	s := strings.Index(md, "](assets/snake.svg)")
 	if b < 0 || n < 0 || s < 0 || !(b < n && n < s) {
-		t.Errorf("assets missing or out of order (header=%d neofetch=%d snake=%d)", b, n, s)
+		t.Errorf("assets missing or out of order (header=%d sheet=%d snake=%d)", b, n, s)
 	}
 }
 
@@ -379,7 +458,7 @@ func TestEnsureSnakePlaceholderDoesNotOverwrite(t *testing.T) {
 }
 
 func TestGeneratedAssetsValid(t *testing.T) {
-	for _, name := range []string{"header.svg", "neofetch.svg", "snake.svg"} {
+	for _, name := range []string{"header.svg", "sheet.svg", "snake.svg"} {
 		data, err := os.ReadFile(filepath.Join("..", "..", "assets", name))
 		if err != nil {
 			t.Errorf("assets/%s missing: %v", name, err)

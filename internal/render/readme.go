@@ -11,7 +11,7 @@ import (
 func README(cfg *config.ProfileConfig) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "![%s profile](assets/header.svg)\n\n", cfg.Username)
-	fmt.Fprintf(&b, "![%s neofetch](assets/neofetch.svg)\n\n", cfg.Username)
+	fmt.Fprintf(&b, "![%s spec sheet](assets/sheet.svg)\n\n", cfg.Username)
 	fmt.Fprintf(&b, "![%s contribution snake](assets/snake.svg)\n", cfg.Username)
 	return b.String()
 }
