@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/khoatadev/khoatadev/internal/config"
 	"github.com/khoatadev/khoatadev/internal/github"
@@ -274,14 +275,6 @@ func TestWriteAtomicFailureKeepsExisting(t *testing.T) {
 	}
 }
 
-func TestGeneratedHeaderAssetValid(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "assets", "header.svg"))
-	if err != nil {
-		t.Skipf("assets/header.svg not generated: %v", err)
-	}
-	assertValidXML(t, data)
-}
-
 func TestFormatInt(t *testing.T) {
 	tests := []struct {
 		in   int
@@ -423,42 +416,27 @@ func TestREADMEEmbedsAllAssetsInOrder(t *testing.T) {
 	md := README(testConfig())
 	b := strings.Index(md, "](assets/header.svg)")
 	n := strings.Index(md, "](assets/sheet.svg)")
-	s := strings.Index(md, "](assets/snake.svg)")
-	if b < 0 || n < 0 || s < 0 || !(b < n && n < s) {
-		t.Errorf("assets missing or out of order (header=%d sheet=%d snake=%d)", b, n, s)
+	a := strings.Index(md, "](assets/activity.svg)")
+	if b < 0 || n < 0 || a < 0 || !(b < n && n < a) {
+		t.Errorf("assets missing or out of order (header=%d sheet=%d activity=%d)", b, n, a)
+	}
+	if strings.Contains(md, "snake") {
+		t.Errorf("README must not reference the snake:\n%s", md)
 	}
 }
 
-func TestSnakePlaceholderValidAndSelfContained(t *testing.T) {
-	svg := SnakePlaceholder()
-	assertValidXML(t, []byte(svg))
-	for _, bad := range []string{"<script", "http://fonts", "<image", "@import"} {
-		if strings.Contains(svg, bad) {
-			t.Errorf("placeholder contains %q", bad)
-		}
+func TestGeneratedAssetsExactlyThree(t *testing.T) {
+	entries, err := os.ReadDir(filepath.Join("..", "..", "assets"))
+	if err != nil {
+		t.Skipf("assets/ not generated: %v", err)
 	}
-}
-
-func TestEnsureSnakePlaceholderDoesNotOverwrite(t *testing.T) {
-	p := filepath.Join(t.TempDir(), "assets", "snake.svg")
-	created, err := EnsureSnakePlaceholder(p)
-	if err != nil || !created {
-		t.Fatalf("first call: created=%v err=%v", created, err)
-	}
-	if err := os.WriteFile(p, []byte("<svg/>"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	created, err = EnsureSnakePlaceholder(p)
-	if err != nil || created {
-		t.Fatalf("second call: created=%v err=%v", created, err)
-	}
-	if got, _ := os.ReadFile(p); string(got) != "<svg/>" {
-		t.Errorf("existing snake overwritten: %q", got)
+	if len(entries) != 3 {
+		t.Errorf("assets/ must contain exactly header, sheet and activity SVGs, got %d entries", len(entries))
 	}
 }
 
 func TestGeneratedAssetsValid(t *testing.T) {
-	for _, name := range []string{"header.svg", "sheet.svg", "snake.svg"} {
+	for _, name := range []string{"header.svg", "sheet.svg", "activity.svg"} {
 		data, err := os.ReadFile(filepath.Join("..", "..", "assets", name))
 		if err != nil {
 			t.Errorf("assets/%s missing: %v", name, err)
@@ -466,4 +444,183 @@ func TestGeneratedAssetsValid(t *testing.T) {
 		}
 		assertValidXML(t, data)
 	}
+}
+
+// day builds a github.Day from an ISO date.
+func day(t *testing.T, date string, n int) github.Day {
+	t.Helper()
+	d, err := time.Parse("2006-01-02", date)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return github.Day{Date: d, Count: n}
+}
+
+// daysFrom returns consecutive days starting at start with the given counts.
+func daysFrom(t *testing.T, start string, counts ...int) []github.Day {
+	t.Helper()
+	first := day(t, start, 0)
+	out := make([]github.Day, len(counts))
+	for i, c := range counts {
+		out[i] = github.Day{Date: first.Date.AddDate(0, 0, i), Count: c}
+	}
+	return out
+}
+
+func TestQuartilesAndLevels(t *testing.T) {
+	q := quartiles([]int{0, 1, 2, 3, 4, 5, 6, 7, 8, 0})
+	if q != [3]int{2, 4, 6} {
+		t.Fatalf("quartiles = %v, want [2 4 6]", q)
+	}
+	tests := []struct{ count, want int }{{0, 0}, {-1, 0}, {1, 1}, {2, 1}, {3, 2}, {4, 2}, {5, 3}, {6, 3}, {7, 4}, {100, 4}}
+	for _, tt := range tests {
+		if got := heatLevel(tt.count, q); got != tt.want {
+			t.Errorf("heatLevel(%d) = %d, want %d", tt.count, got, tt.want)
+		}
+	}
+	if q := quartiles([]int{0, 0}); q != [3]int{} {
+		t.Errorf("all-zero quartiles = %v", q)
+	}
+	if q := quartiles([]int{5, 5, 5}); heatLevel(5, q) != 1 {
+		t.Errorf("uniform counts should all sit in L1, bounds %v", q)
+	}
+}
+
+func TestLayoutWeekdayPlacement(t *testing.T) {
+	// 2026-01-04 is a Sunday; 2026-01-10 a Saturday; 2026-01-14 a Wednesday.
+	days := daysFrom(t, "2026-01-04", 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1) // Sun 4th .. Wed 14th
+	g := layoutActivity(days)
+	if !g.filled[heatCols-2][0] || !g.filled[heatCols-2][6] {
+		t.Error("first week should fill rows Sunday..Saturday in column 51")
+	}
+	last := days[len(days)-1]
+	if last.Date.Weekday() != time.Wednesday {
+		t.Fatalf("fixture sanity: last day is %s", last.Date.Weekday())
+	}
+	if !g.filled[heatCols-1][3] || g.filled[heatCols-1][4] {
+		t.Error("last day must land in the last column on Wednesday's row")
+	}
+	if g.filled[0][0] {
+		t.Error("cells before the first day must stay empty")
+	}
+}
+
+func TestLayoutPartialFirstWeekAndClipping(t *testing.T) {
+	// Starts on a Thursday: Sun..Wed of the first week stay empty.
+	g := layoutActivity(daysFrom(t, "2025-12-25", 1, 1, 1))
+	col := heatCols - 1
+	if g.filled[col][0] || !g.filled[col][4] {
+		t.Errorf("partial first week wrong: %v", g.filled[col])
+	}
+	// More than 53 weeks of data must never overflow the grid.
+	long := make([]int, 400)
+	for i := range long {
+		long[i] = 1
+	}
+	g = layoutActivity(daysFrom(t, "2025-01-01", long...))
+	if g.total >= 400 {
+		t.Errorf("old days should be dropped from the 53-column grid, total %d", g.total)
+	}
+	fixture := layoutActivity(github.OfflineFixture().Days)
+	for c := 0; c < heatCols; c++ {
+		if !fixture.filled[c][0] && c != 0 {
+			t.Errorf("fixture column %d unexpectedly empty", c)
+		}
+	}
+}
+
+func TestLayoutPeakAndTies(t *testing.T) {
+	g := layoutActivity(daysFrom(t, "2026-01-04", 3, 9, 2, 9, 1))
+	if !g.hasPeak || g.peak.Count != 9 || g.peak.Date.Format("2006-01-02") != "2026-01-07" {
+		t.Errorf("peak must be the latest day on ties, got %+v", g.peak)
+	}
+	if g.total != 24 {
+		t.Errorf("total = %d, want 24", g.total)
+	}
+}
+
+func TestLayoutMonthLabels(t *testing.T) {
+	g := layoutActivity(github.OfflineFixture().Days)
+	if len(g.months) < 10 {
+		t.Fatalf("expected about a year of month labels, got %v", g.months)
+	}
+	for i := 1; i < len(g.months); i++ {
+		if g.months[i].col-g.months[i-1].col < heatMinMonthCols {
+			t.Errorf("month labels too close: %v", g.months)
+		}
+	}
+	if g.months[len(g.months)-1].name != "DEC" {
+		t.Errorf("fixture ends on 2026-01-01, last labelled month should be DEC (week of 2025-12-28): %v", g.months)
+	}
+}
+
+func TestActivityValidXMLAndContent(t *testing.T) {
+	stats := github.OfflineFixture()
+	svg := Activity(stats)
+	assertValidXML(t, []byte(svg))
+	g := layoutActivity(stats.Days)
+	for _, want := range []string{
+		`width="840"`, "04", "ACTIVITY \u2014 LAST 52 WEEKS", formatInt(g.total) + " CONTRIBUTIONS",
+		">MON<", ">WED<", ">FRI<", ">LESS<", ">MORE<",
+		fmt.Sprintf("PEAK %s \u00b7 %d", g.peak.Date.Format("2006-01-02"), g.peak.Count),
+		`text-anchor="end"`, "@media (prefers-color-scheme: light)",
+		"#1a1a1a", "#e4e1da", "#111111", ".l0{fill:", ".l4{fill:",
+	} {
+		if !strings.Contains(svg, want) {
+			t.Errorf("activity missing %q", want)
+		}
+	}
+	// Exactly one accent cell, sized as a grid cell; all other cells use the ramp.
+	if got := strings.Count(svg, fmt.Sprintf(`width="11" height="11" fill="%s"`, tokAcc.dark)); got != 1 {
+		t.Errorf("want exactly one accent peak cell, got %d", got)
+	}
+	for _, bad := range append(forbiddenMarkup(), "rx=", "private") {
+		if strings.Contains(svg, bad) {
+			t.Errorf("activity contains forbidden %q", bad)
+		}
+	}
+}
+
+func TestActivityEmptyAndAllZero(t *testing.T) {
+	for name, stats := range map[string]*github.GitHubStats{
+		"nil":      nil,
+		"empty":    {},
+		"all zero": {Days: daysFrom(t, "2026-01-01", 0, 0, 0, 0)},
+	} {
+		svg := Activity(stats)
+		assertValidXML(t, []byte(svg))
+		if !strings.Contains(svg, ">0 CONTRIBUTIONS<") {
+			t.Errorf("%s: total must be 0", name)
+		}
+		if strings.Contains(svg, "PEAK") || strings.Contains(svg, "NaN") {
+			t.Errorf("%s: no peak line expected", name)
+		}
+		if strings.Contains(svg, fmt.Sprintf(`width="11" height="11" fill="%s"`, tokAcc.dark)) {
+			t.Errorf("%s: no accent cell expected", name)
+		}
+	}
+	if got := strings.Count(Activity(nil), `class="l0" `); got < heatCols*heatRows {
+		t.Errorf("empty data should render a full L0 grid, got %d L0 rects", got)
+	}
+}
+
+func TestActivityPrivacy(t *testing.T) {
+	svg := strings.ToLower(Activity(github.OfflineFixture()))
+	for _, bad := range []string{"private", "repo"} {
+		if strings.Contains(svg, bad) {
+			t.Errorf("activity SVG must not contain %q", bad)
+		}
+	}
+}
+
+func TestWriteActivityAtomic(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "assets", "activity.svg")
+	if err := WriteActivity(p, github.OfflineFixture()); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertValidXML(t, data)
 }

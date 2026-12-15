@@ -71,8 +71,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
 		return 1
 	}
-	snakePath := filepath.Join(*outDir, "assets", "snake.svg")
-	if _, err := render.EnsureSnakePlaceholder(snakePath); err != nil {
+	activityPath := filepath.Join(*outDir, "assets", "activity.svg")
+	if err := render.WriteActivity(activityPath, stats); err != nil {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
 		return 1
 	}
@@ -81,6 +81,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
 		return 1
 	}
-	fmt.Fprintf(stdout, "generated %s\ngenerated %s\ngenerated %s\n", headerPath, sheetPath, readmePath)
+	fmt.Fprintf(stdout, "generated %s\ngenerated %s\ngenerated %s\ngenerated %s\n",
+		headerPath, sheetPath, activityPath, readmePath)
 	return 0
 }

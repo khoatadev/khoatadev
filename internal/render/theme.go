@@ -42,7 +42,16 @@ var (
 	tokMute = token{"mute", "#6b6b6b", "#75716a"}
 	tokAcc  = token{"acc", "#ff5f1f", "#ff5f1f"}
 
-	paletteTokens = []token{tokBG, tokRule, tokFG, tokMute, tokAcc}
+	// Heatmap ramp L0..L4 (SPEC §4 Palette ramp).
+	tokL0 = token{"l0", "#1a1a1a", "#e4e1da"}
+	tokL1 = token{"l1", "#3a3a3a", "#c4c0b8"}
+	tokL2 = token{"l2", "#6b6b6b", "#8f8b84"}
+	tokL3 = token{"l3", "#a8a6a1", "#55524d"}
+	tokL4 = token{"l4", "#e8e6e1", "#111111"}
+
+	heatRamp = [5]token{tokL0, tokL1, tokL2, tokL3, tokL4}
+
+	paletteTokens = []token{tokBG, tokRule, tokFG, tokMute, tokAcc, tokL0, tokL1, tokL2, tokL3, tokL4}
 )
 
 // styleBlock returns the <style> element: dark defaults plus a light-mode
@@ -158,16 +167,6 @@ func truncate(s string, max int) string {
 		return string(r[:max])
 	}
 	return string(r[:max-3]) + "..."
-}
-
-func maxRunes(lines []string) int {
-	m := 0
-	for _, l := range lines {
-		if n := len([]rune(l)); n > m {
-			m = n
-		}
-	}
-	return m
 }
 
 // writeFileAtomic writes data to path via a temp file in the same directory
