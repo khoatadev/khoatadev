@@ -1,9 +1,5 @@
-<div align="center">
-
-![khoatadev banner](assets/banner.svg)
+![khoatadev profile](assets/header.svg)
 
 ![khoatadev neofetch](assets/neofetch.svg)
 
 ![khoatadev contribution snake](assets/snake.svg)
-
-</div>

@@ -10,11 +10,9 @@ import (
 // README renders the deterministic profile README.md.
 func README(cfg *config.ProfileConfig) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "<div align=\"center\">\n\n")
-	fmt.Fprintf(&b, "![%s banner](assets/banner.svg)\n\n", cfg.Username)
+	fmt.Fprintf(&b, "![%s profile](assets/header.svg)\n\n", cfg.Username)
 	fmt.Fprintf(&b, "![%s neofetch](assets/neofetch.svg)\n\n", cfg.Username)
-	fmt.Fprintf(&b, "![%s contribution snake](assets/snake.svg)\n\n", cfg.Username)
-	fmt.Fprintf(&b, "</div>\n")
+	fmt.Fprintf(&b, "![%s contribution snake](assets/snake.svg)\n", cfg.Username)
 	return b.String()
 }
 

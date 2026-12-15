@@ -1,15 +1,10 @@
 {
   "username": "khoatadev",
-  "banner": {
-    "asciiLines": [
-      " _     _                    _               _",
-      "| | __| |__    ___    __ _ | |_   __ _   __| |  ___ __   __",
-      "| |/ /| '_ \\  / _ \\  / _` || __| / _` | / _` | / _ \\\\ \\ / /",
-      "|   < | | | || (_) || (_| || |_ | (_| || (_| ||  __/ \\ V /",
-      "|_|\\_\\|_| |_| \\___/  \\__,_| \\__| \\__,_| \\__,_| \\___|  \\_/"
-    ],
-    "motd": "Welcome back, hacker. Stay curious, ship code.",
-    "prompt": "khoatadev@github:~$"
+  "header": {
+    "name": "KHOATADEV",
+    "role": "Software Developer",
+    "location": "VN",
+    "tagline": "go, typescript, gentoo. builds small sharp tools."
   },
   "neofetch": {
     "title": "khoatadev@github",

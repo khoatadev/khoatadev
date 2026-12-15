@@ -17,10 +17,11 @@ import (
 func testConfig() *config.ProfileConfig {
 	return &config.ProfileConfig{
 		Username: "khoatadev",
-		Banner: config.Banner{
-			AsciiLines: []string{`<_>&"'\/`, "| |"},
-			Motd:       `Tom & "Jerry" <b>'x'`,
-			Prompt:     "$",
+		Header: config.Header{
+			Name:     "KHOATADEV",
+			Role:     `Tom & "Jerry" <b>'x'`,
+			Location: "VN",
+			Tagline:  "go, typescript <&> gentoo",
 		},
 		Neofetch: config.Neofetch{AsciiLines: []string{"x"}},
 		Stats:    config.Stats{TopLanguagesLimit: 5},
@@ -68,51 +69,169 @@ func TestTruncate(t *testing.T) {
 	}
 }
 
-func TestBannerValidXMLAndContent(t *testing.T) {
-	svg := Banner(testConfig())
+func forbiddenMarkup() []string {
+	return []string{"<script", "http://fonts", "https://fonts", "<image", "@import", "@font-face", "scanline", "#33ff33", "#0b0f0c", "#ffb000", "#1f9d55"}
+}
+
+func TestStyleBlockHasPaletteAndLightMedia(t *testing.T) {
+	style := styleBlock()
+	for _, want := range []string{"@media (prefers-color-scheme: light)"} {
+		if !strings.Contains(style, want) {
+			t.Errorf("style block missing %q", want)
+		}
+	}
+	for _, tok := range paletteTokens {
+		if !strings.Contains(style, "."+tok.class+"{fill:"+tok.dark+"}") {
+			t.Errorf("style block missing dark %s %s", tok.class, tok.dark)
+		}
+		if !strings.Contains(style, "."+tok.class+"{fill:"+tok.light+"}") {
+			t.Errorf("style block missing light %s %s", tok.class, tok.light)
+		}
+	}
+	if !strings.Contains(style, ".rule-line{stroke:#2a2a2a}") || !strings.Contains(style, ".rule-line{stroke:#d4d1ca}") {
+		t.Errorf("style block missing rule stroke classes: %s", style)
+	}
+	assertValidXML(t, []byte("<root>"+style+"</root>"))
+}
+
+func TestPanelFrame(t *testing.T) {
+	svg := panelOpen(120, "t") + panelClose()
 	assertValidXML(t, []byte(svg))
-	for _, want := range []string{colorBackground, colorPhosphor, colorAmber, "scanlines", "&amp;", "&lt;b&gt;"} {
+	for _, want := range []string{`width="840"`, `height="120"`, `viewBox="0 0 840 120"`, `class="rule-line"`, `fill="#0d0d0d"`} {
 		if !strings.Contains(svg, want) {
-			t.Errorf("banner missing %q", want)
+			t.Errorf("panel missing %q", want)
 		}
 	}
-	for _, bad := range []string{"<script", "http://fonts", "https://fonts", "<image", "@import"} {
-		if strings.Contains(svg, bad) {
-			t.Errorf("banner contains forbidden %q", bad)
+	if strings.Contains(svg, "rx=") {
+		t.Error("panel corners must be square (no rx)")
+	}
+}
+
+func TestSvgTextAttributes(t *testing.T) {
+	got := svgText(10, 20, tokAcc, textStyle{size: 11, weight: 700, spacing: 1.5, anchor: "end"}, `a<&>"`)
+	for _, want := range []string{`class="acc"`, `fill="#ff5f1f"`, `font-size="11"`, `font-weight="700"`, `letter-spacing="1.5"`, `text-anchor="end"`, "a&lt;&amp;&gt;&quot;"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("svgText missing %q in %s", want, got)
+		}
+	}
+	plain := svgText(0, 0, tokFG, styleBody, "x")
+	for _, bad := range []string{"font-weight", "letter-spacing", "text-anchor"} {
+		if strings.Contains(plain, bad) {
+			t.Errorf("plain text should not carry %q: %s", bad, plain)
 		}
 	}
 }
 
-func TestBannerLongMotdTruncated(t *testing.T) {
-	cfg := testConfig()
-	cfg.Banner.Motd = strings.Repeat("x", 500)
-	svg := Banner(cfg)
+func TestAdvanceHelpers(t *testing.T) {
+	if got := textWidth("abcd", styleBody); got != 4*0.6*14 {
+		t.Errorf("textWidth = %v", got)
+	}
+	if got := fitRunes(textWidth("abcd", styleLabel), styleLabel); got < 3 || got > 4 {
+		t.Errorf("fitRunes = %d", got)
+	}
+	if fitRunes(-5, styleBody) != 0 {
+		t.Error("fitRunes must clamp negative widths to 0")
+	}
+}
+
+func TestHeaderValidXMLAndContent(t *testing.T) {
+	svg := Header(testConfig(), github.OfflineFixture())
 	assertValidXML(t, []byte(svg))
-	if strings.Contains(svg, strings.Repeat("x", 101)) {
-		t.Error("motd was not truncated")
+	for _, want := range []string{
+		`width="840"`, "KHOATADEV", "VN / 2026", "UPDATED 2026-01-01", `text-anchor="end"`,
+		`width="48" height="4"`, tokAcc.dark, tokBG.dark, tokFG.dark, tokMute.dark,
+		"@media (prefers-color-scheme: light)", "&amp;", "&lt;b&gt;", "&lt;&amp;&gt;",
+	} {
+		if !strings.Contains(svg, want) {
+			t.Errorf("header missing %q", want)
+		}
 	}
-	if !strings.Contains(svg, "...") {
-		t.Error("truncated motd should end with ...")
+	for _, bad := range forbiddenMarkup() {
+		if strings.Contains(svg, bad) {
+			t.Errorf("header contains forbidden %q", bad)
+		}
 	}
 }
 
-func TestBannerNoPrompt(t *testing.T) {
+func TestHeaderDefaultsNameFromUsername(t *testing.T) {
 	cfg := testConfig()
-	cfg.Banner.Prompt = ""
-	assertValidXML(t, []byte(Banner(cfg)))
+	cfg.Header.Name = ""
+	cfg.Username = "someone"
+	if svg := Header(cfg, github.OfflineFixture()); !strings.Contains(svg, ">SOMEONE<") {
+		t.Error("empty header.name should default to upper(username)")
+	}
 }
 
-func TestREADMEEmbedsBanner(t *testing.T) {
+func TestHeaderLongTextTruncated(t *testing.T) {
+	cfg := testConfig()
+	cfg.Header.Name = strings.Repeat("N", 80)
+	cfg.Header.Role = strings.Repeat("r", 500)
+	cfg.Header.Tagline = strings.Repeat("t", 500)
+	svg := Header(cfg, github.OfflineFixture())
+	assertValidXML(t, []byte(svg))
+	if strings.Contains(svg, strings.Repeat("r", 100)) || strings.Contains(svg, strings.Repeat("t", 100)) {
+		t.Error("role/tagline were not truncated to the panel width")
+	}
+	if strings.Contains(svg, strings.Repeat("N", 30)) {
+		t.Error("name was not truncated to leave room for the meta column")
+	}
+	if strings.Count(svg, "...") < 3 {
+		t.Error("truncated text should end with ...")
+	}
+}
+
+func TestHeaderEmptyRoleAndTaglineShrinksHeight(t *testing.T) {
+	full := testConfig()
+	empty := testConfig()
+	empty.Header.Role, empty.Header.Tagline = "", ""
+	fs, es := Header(full, github.OfflineFixture()), Header(empty, github.OfflineFixture())
+	assertValidXML(t, []byte(es))
+	if h1, h2 := svgHeight(t, fs), svgHeight(t, es); h2 >= h1 {
+		t.Errorf("empty role+tagline height %d should be below %d", h2, h1)
+	}
+	if strings.Contains(es, `fill="#6b6b6b" font-size="14"`) {
+		t.Error("tagline line should be omitted")
+	}
+}
+
+func TestHeaderNilStatsAndLocation(t *testing.T) {
+	cfg := testConfig()
+	cfg.Header.Location = ""
+	svg := Header(cfg, nil)
+	assertValidXML(t, []byte(svg))
+	if strings.Contains(svg, "UPDATED") {
+		t.Error("no stats means no updated line")
+	}
+	svg = Header(cfg, github.OfflineFixture())
+	if !strings.Contains(svg, ">2026<") {
+		t.Error("empty location should render year only")
+	}
+}
+
+func svgHeight(t *testing.T, svg string) int {
+	t.Helper()
+	var h int
+	i := strings.Index(svg, ` height="`)
+	if _, err := fmt.Sscanf(svg[i:], ` height="%d"`, &h); err != nil {
+		t.Fatalf("cannot read height: %v", err)
+	}
+	return h
+}
+
+func TestREADMEHeaderFirstLeftAligned(t *testing.T) {
 	md := README(testConfig())
-	if !strings.Contains(md, "](assets/banner.svg)") {
-		t.Errorf("README missing banner embed:\n%s", md)
+	if !strings.HasPrefix(md, "![khoatadev profile](assets/header.svg)") {
+		t.Errorf("README must start with the header embed:\n%s", md)
+	}
+	if strings.Contains(md, "<div") || strings.Contains(md, "banner") {
+		t.Errorf("README must be left-aligned without banner:\n%s", md)
 	}
 }
 
 func TestWriteAtomic(t *testing.T) {
 	dir := t.TempDir()
-	p := filepath.Join(dir, "assets", "banner.svg")
-	if err := WriteBanner(p, testConfig()); err != nil {
+	p := filepath.Join(dir, "assets", "header.svg")
+	if err := WriteHeader(p, testConfig(), github.OfflineFixture()); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(p)
@@ -121,12 +240,12 @@ func TestWriteAtomic(t *testing.T) {
 	}
 	assertValidXML(t, data)
 	// Overwrite and make sure no temp files are left behind.
-	if err := WriteBanner(p, testConfig()); err != nil {
+	if err := WriteHeader(p, testConfig(), github.OfflineFixture()); err != nil {
 		t.Fatal(err)
 	}
 	entries, _ := os.ReadDir(filepath.Dir(p))
 	if len(entries) != 1 {
-		t.Errorf("expected only banner.svg, got %d entries", len(entries))
+		t.Errorf("expected only header.svg, got %d entries", len(entries))
 	}
 }
 
@@ -152,10 +271,10 @@ func TestWriteAtomicFailureKeepsExisting(t *testing.T) {
 	}
 }
 
-func TestGeneratedBannerAssetValid(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "assets", "banner.svg"))
+func TestGeneratedHeaderAssetValid(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "assets", "header.svg"))
 	if err != nil {
-		t.Skipf("assets/banner.svg not generated: %v", err)
+		t.Skipf("assets/header.svg not generated: %v", err)
 	}
 	assertValidXML(t, data)
 }
@@ -221,20 +340,13 @@ func TestNeofetchPrivacyAndLayout(t *testing.T) {
 	}
 }
 
-func TestREADMEEmbedsNeofetch(t *testing.T) {
-	md := README(testConfig())
-	if strings.Index(md, "](assets/banner.svg)") > strings.Index(md, "](assets/neofetch.svg)") || !strings.Contains(md, "](assets/neofetch.svg)") {
-		t.Errorf("README must embed banner then neofetch:\n%s", md)
-	}
-}
-
 func TestREADMEEmbedsAllAssetsInOrder(t *testing.T) {
 	md := README(testConfig())
-	b := strings.Index(md, "](assets/banner.svg)")
+	b := strings.Index(md, "](assets/header.svg)")
 	n := strings.Index(md, "](assets/neofetch.svg)")
 	s := strings.Index(md, "](assets/snake.svg)")
 	if b < 0 || n < 0 || s < 0 || !(b < n && n < s) {
-		t.Errorf("assets missing or out of order (banner=%d neofetch=%d snake=%d)", b, n, s)
+		t.Errorf("assets missing or out of order (header=%d neofetch=%d snake=%d)", b, n, s)
 	}
 }
 
@@ -267,7 +379,7 @@ func TestEnsureSnakePlaceholderDoesNotOverwrite(t *testing.T) {
 }
 
 func TestGeneratedAssetsValid(t *testing.T) {
-	for _, name := range []string{"banner.svg", "neofetch.svg", "snake.svg"} {
+	for _, name := range []string{"header.svg", "neofetch.svg", "snake.svg"} {
 		data, err := os.ReadFile(filepath.Join("..", "..", "assets", name))
 		if err != nil {
 			t.Errorf("assets/%s missing: %v", name, err)

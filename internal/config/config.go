@@ -22,11 +22,12 @@ type Field struct {
 	Value string `json:"value"`
 }
 
-// Banner configures assets/banner.svg.
-type Banner struct {
-	AsciiLines []string `json:"asciiLines"`
-	Motd       string   `json:"motd"`
-	Prompt     string   `json:"prompt"`
+// Header configures assets/header.svg.
+type Header struct {
+	Name     string `json:"name"`
+	Role     string `json:"role"`
+	Location string `json:"location"`
+	Tagline  string `json:"tagline"`
 }
 
 // Neofetch configures assets/neofetch.svg.
@@ -45,7 +46,7 @@ type Stats struct {
 // ProfileConfig is the root of profile.config.json.
 type ProfileConfig struct {
 	Username string   `json:"username"`
-	Banner   Banner   `json:"banner"`
+	Header   Header   `json:"header"`
 	Neofetch Neofetch `json:"neofetch"`
 	Stats    Stats    `json:"stats"`
 }
@@ -78,6 +79,9 @@ func (c *ProfileConfig) applyDefaults() {
 	if strings.TrimSpace(c.Username) == "" {
 		c.Username = defaultUsername
 	}
+	if strings.TrimSpace(c.Header.Name) == "" {
+		c.Header.Name = strings.ToUpper(c.Username)
+	}
 	if c.Stats.TopLanguagesLimit == 0 {
 		c.Stats.TopLanguagesLimit = defaultTopLanguagesLimit
 	}
@@ -86,9 +90,6 @@ func (c *ProfileConfig) applyDefaults() {
 // Validate checks required fields and ranges.
 func (c *ProfileConfig) Validate() error {
 	var errs []error
-	if len(c.Banner.AsciiLines) == 0 {
-		errs = append(errs, errors.New("banner.asciiLines must be non-empty"))
-	}
 	if len(c.Neofetch.AsciiLines) == 0 {
 		errs = append(errs, errors.New("neofetch.asciiLines must be non-empty"))
 	}

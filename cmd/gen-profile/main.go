@@ -1,4 +1,4 @@
-// Command gen-profile generates the CRT-styled GitHub profile README assets.
+// Command gen-profile generates the GitHub profile README assets.
 package main
 
 import (
@@ -61,8 +61,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
-	bannerPath := filepath.Join(*outDir, "assets", "banner.svg")
-	if err := render.WriteBanner(bannerPath, cfg); err != nil {
+	headerPath := filepath.Join(*outDir, "assets", "header.svg")
+	if err := render.WriteHeader(headerPath, cfg, stats); err != nil {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
 		return 1
 	}
@@ -81,6 +81,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
 		return 1
 	}
-	fmt.Fprintf(stdout, "generated %s\ngenerated %s\ngenerated %s\n", bannerPath, neofetchPath, readmePath)
+	fmt.Fprintf(stdout, "generated %s\ngenerated %s\ngenerated %s\n", headerPath, neofetchPath, readmePath)
 	return 0
 }
