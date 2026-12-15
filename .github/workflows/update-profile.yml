@@ -35,15 +35,7 @@ jobs:
           go vet ./...
           go test -race ./...
 
-      - name: Generate contribution snake
-        uses: Platane/snk@v3
-        with:
-          github_user_name: ${{ github.repository_owner }}
-          github_token: ${{ secrets.PROFILE_TOKEN || secrets.GITHUB_TOKEN }}
-          outputs: |
-            assets/snake.svg?color_snake=%23ffb000&color_dots=%230f1912,%230e4429,%23006d32,%2326a641,%2333ff33
-
-      - name: Generate banner, neofetch and README
+      - name: Generate header, sheet, activity and README
         env:
           PROFILE_TOKEN: ${{ secrets.PROFILE_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

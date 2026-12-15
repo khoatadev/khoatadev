@@ -14,26 +14,21 @@ const (
 	defaultUsername          = "khoatadev"
 	defaultTopLanguagesLimit = 5
 	maxTopLanguagesLimit     = 8
+	maxSpecs                 = 8
 )
 
-// Field is a single key/value row in the neofetch card.
-type Field struct {
+// Spec is a single key/value row in the spec sheet.
+type Spec struct {
 	Key   string `json:"key"`
 	Value string `json:"value"`
 }
 
-// Banner configures assets/banner.svg.
-type Banner struct {
-	AsciiLines []string `json:"asciiLines"`
-	Motd       string   `json:"motd"`
-	Prompt     string   `json:"prompt"`
-}
-
-// Neofetch configures assets/neofetch.svg.
-type Neofetch struct {
-	Title      string   `json:"title"`
-	AsciiLines []string `json:"asciiLines"`
-	Fields     []Field  `json:"fields"`
+// Header configures assets/header.svg.
+type Header struct {
+	Name     string `json:"name"`
+	Role     string `json:"role"`
+	Location string `json:"location"`
+	Tagline  string `json:"tagline"`
 }
 
 // Stats configures GitHub stats aggregation.
@@ -44,10 +39,10 @@ type Stats struct {
 
 // ProfileConfig is the root of profile.config.json.
 type ProfileConfig struct {
-	Username string   `json:"username"`
-	Banner   Banner   `json:"banner"`
-	Neofetch Neofetch `json:"neofetch"`
-	Stats    Stats    `json:"stats"`
+	Username string `json:"username"`
+	Header   Header `json:"header"`
+	Specs    []Spec `json:"specs"`
+	Stats    Stats  `json:"stats"`
 }
 
 // Load reads, decodes, defaults and validates the config file at path.
@@ -78,6 +73,9 @@ func (c *ProfileConfig) applyDefaults() {
 	if strings.TrimSpace(c.Username) == "" {
 		c.Username = defaultUsername
 	}
+	if strings.TrimSpace(c.Header.Name) == "" {
+		c.Header.Name = strings.ToUpper(c.Username)
+	}
 	if c.Stats.TopLanguagesLimit == 0 {
 		c.Stats.TopLanguagesLimit = defaultTopLanguagesLimit
 	}
@@ -86,15 +84,12 @@ func (c *ProfileConfig) applyDefaults() {
 // Validate checks required fields and ranges.
 func (c *ProfileConfig) Validate() error {
 	var errs []error
-	if len(c.Banner.AsciiLines) == 0 {
-		errs = append(errs, errors.New("banner.asciiLines must be non-empty"))
+	if len(c.Specs) > maxSpecs {
+		errs = append(errs, fmt.Errorf("specs must have at most %d entries, got %d", maxSpecs, len(c.Specs)))
 	}
-	if len(c.Neofetch.AsciiLines) == 0 {
-		errs = append(errs, errors.New("neofetch.asciiLines must be non-empty"))
-	}
-	for i, f := range c.Neofetch.Fields {
-		if strings.TrimSpace(f.Key) == "" {
-			errs = append(errs, fmt.Errorf("neofetch.fields[%d].key must be non-empty", i))
+	for i, sp := range c.Specs {
+		if strings.TrimSpace(sp.Key) == "" {
+			errs = append(errs, fmt.Errorf("specs[%d].key must be non-empty", i))
 		}
 	}
 	if l := c.Stats.TopLanguagesLimit; l < 1 || l > maxTopLanguagesLimit {

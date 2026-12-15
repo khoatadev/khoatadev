@@ -70,6 +70,74 @@ func TestFetchSuccess(t *testing.T) {
 	}
 }
 
+func TestFetchDays(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(okBody(0, 4, 2)))
+	}))
+	defer srv.Close()
+	s, err := newTestClient(srv).Fetch(context.Background(), Options{Username: "u", TopLanguages: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.Days) != 3 {
+		t.Fatalf("Days = %+v", s.Days)
+	}
+	for i, want := range []struct {
+		date  string
+		count int
+	}{{"2026-01-01", 0}, {"2026-01-02", 4}, {"2026-01-03", 2}} {
+		d := s.Days[i]
+		if d.Date.Format("2006-01-02") != want.date || d.Count != want.count || d.Date.Location() != time.UTC || d.Date.Hour() != 0 {
+			t.Errorf("Days[%d] = %+v, want %s/%d at UTC midnight", i, d, want.date, want.count)
+		}
+	}
+}
+
+func TestFetchBadDate(t *testing.T) {
+	body := strings.Replace(okBody(1), "2026-01-01", "not-a-date", 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(body)) }))
+	defer srv.Close()
+	_, err := newTestClient(srv).Fetch(context.Background(), Options{Username: "u", TopLanguages: 5})
+	if err == nil || !strings.Contains(err.Error(), "not-a-date") {
+		t.Fatalf("want wrapped date parse error, got %v", err)
+	}
+	var pe *time.ParseError
+	if !errors.As(err, &pe) {
+		t.Errorf("error should wrap *time.ParseError: %v", err)
+	}
+}
+
+func TestOfflineFixtureDays(t *testing.T) {
+	a, b := OfflineFixture(), OfflineFixture()
+	if len(a.Days) != 371 {
+		t.Fatalf("len(Days) = %d, want 371", len(a.Days))
+	}
+	if !a.Days[len(a.Days)-1].Date.Equal(a.FetchedAt) {
+		t.Errorf("last day %v should equal FetchedAt %v", a.Days[len(a.Days)-1].Date, a.FetchedAt)
+	}
+	zeros, peaks, max := 0, 0, 0
+	for i, d := range a.Days {
+		if i > 0 && !d.Date.Equal(a.Days[i-1].Date.AddDate(0, 0, 1)) {
+			t.Fatalf("days not consecutive at %d", i)
+		}
+		if d != b.Days[i] {
+			t.Fatalf("fixture not deterministic at %d", i)
+		}
+		if d.Count == 0 {
+			zeros++
+		}
+		if d.Count > max {
+			max, peaks = d.Count, 0
+		}
+		if d.Count == max {
+			peaks++
+		}
+	}
+	if zeros == 0 || peaks != 1 {
+		t.Errorf("want zero days and a single clear peak, zeros=%d peaks=%d max=%d", zeros, peaks, max)
+	}
+}
+
 func TestFetchErrors(t *testing.T) {
 	tests := []struct {
 		name    string

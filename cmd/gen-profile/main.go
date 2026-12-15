@@ -1,4 +1,4 @@
-// Command gen-profile generates the CRT-styled GitHub profile README assets.
+// Command gen-profile generates the GitHub profile README assets.
 package main
 
 import (
@@ -61,18 +61,18 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
-	bannerPath := filepath.Join(*outDir, "assets", "banner.svg")
-	if err := render.WriteBanner(bannerPath, cfg); err != nil {
+	headerPath := filepath.Join(*outDir, "assets", "header.svg")
+	if err := render.WriteHeader(headerPath, cfg, stats); err != nil {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
 		return 1
 	}
-	neofetchPath := filepath.Join(*outDir, "assets", "neofetch.svg")
-	if err := render.WriteNeofetch(neofetchPath, cfg, stats); err != nil {
+	sheetPath := filepath.Join(*outDir, "assets", "sheet.svg")
+	if err := render.WriteSheet(sheetPath, cfg, stats); err != nil {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
 		return 1
 	}
-	snakePath := filepath.Join(*outDir, "assets", "snake.svg")
-	if _, err := render.EnsureSnakePlaceholder(snakePath); err != nil {
+	activityPath := filepath.Join(*outDir, "assets", "activity.svg")
+	if err := render.WriteActivity(activityPath, stats); err != nil {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
 		return 1
 	}
@@ -81,6 +81,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
 		return 1
 	}
-	fmt.Fprintf(stdout, "generated %s\ngenerated %s\ngenerated %s\n", bannerPath, neofetchPath, readmePath)
+	fmt.Fprintf(stdout, "generated %s\ngenerated %s\ngenerated %s\ngenerated %s\n",
+		headerPath, sheetPath, activityPath, readmePath)
 	return 0
 }

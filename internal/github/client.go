@@ -29,6 +29,13 @@ type Language struct {
 	Percent float64
 }
 
+// Day is one calendar day of aggregated contribution count. It carries no
+// repository-level data.
+type Day struct {
+	Date  time.Time // UTC midnight
+	Count int
+}
+
 // GitHubStats holds aggregated, privacy-safe profile statistics.
 type GitHubStats struct {
 	TotalCommits    int
@@ -39,6 +46,7 @@ type GitHubStats struct {
 	LongestStreak   int
 	ActiveDays      int
 	TopLanguages    []Language
+	Days            []Day // contribution calendar, oldest to newest
 	IncludesPrivate bool
 	FetchedAt       time.Time
 }
@@ -204,8 +212,14 @@ func (c *Client) Fetch(ctx context.Context, opts Options) (*GitHubStats, error) 
 		days = append(days, w.Days...)
 	}
 	counts := make([]int, len(days))
+	stats.Days = make([]Day, len(days))
 	for i, d := range days {
+		date, err := time.Parse("2006-01-02", d.Date)
+		if err != nil {
+			return nil, fmt.Errorf("parse contribution date %q: %w", d.Date, err)
+		}
 		counts[i] = d.Count
+		stats.Days[i] = Day{Date: date.UTC(), Count: d.Count}
 	}
 	stats.CurrentStreak, stats.LongestStreak, stats.ActiveDays = Streaks(counts)
 
@@ -284,8 +298,35 @@ func TopLanguages(bytesByLang map[string]int64, exclude []string, limit int) []L
 	return langs
 }
 
+// offlineDays is the length of the deterministic fixture calendar (53 weeks).
+const offlineDays = 371
+
+// offlineCalendar builds deterministic sample contribution days ending at
+// end (UTC midnight): a formula-based mix of zero days and small counts with
+// a single clear peak. No
+// randomness, so repeated runs produce identical output.
+func offlineCalendar(end time.Time) []Day {
+	const peakIndex = 300
+	days := make([]Day, offlineDays)
+	for i := range days {
+		date := end.AddDate(0, 0, i-(offlineDays-1))
+		count := 0
+		switch {
+		case i == peakIndex:
+			count = 30
+		case (i*7+i/5)%4 == 0, i%11 == 3:
+			count = 0
+		default:
+			count = 1 + (i*i+3*i)%9
+		}
+		days[i] = Day{Date: date, Count: count}
+	}
+	return days
+}
+
 // OfflineFixture returns deterministic sample stats for --offline mode.
 func OfflineFixture() *GitHubStats {
+	fetchedAt := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	return &GitHubStats{
 		TotalCommits:  1234,
 		TotalStars:    56,
@@ -301,6 +342,7 @@ func OfflineFixture() *GitHubStats {
 			{Name: "Lua", Bytes: 80000, Percent: 8.0},
 			{Name: "Python", Bytes: 49000, Percent: 4.9},
 		},
-		FetchedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+		Days:      offlineCalendar(fetchedAt),
+		FetchedAt: fetchedAt,
 	}
 }
