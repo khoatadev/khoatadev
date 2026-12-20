@@ -1,7 +1,7 @@
 # AGENTS.md — khoatadev GitHub Profile README
 
 ## Project Context
-- **Summary**: Mono "spec sheet" GitHub Profile README for `khoatadev` (near-black/off-white palette, single signal-orange accent, square corners, light-mode aware) powered by a zero-dependency Go stdlib SVG/Markdown generator and daily GitHub Actions automation (live GraphQL stats + custom activity heatmap).
+- **Summary**: Cosmic dot-matrix GitHub Profile README for `khoatadev` (near-black space canvas with sparse dot grid, translucent rounded bento cards, wireframe globe with flowing orbit rings, 5×7 LED dot-matrix numerals, ice/ember accents, CSS-only motion, light-mode aware) powered by a zero-dependency Go stdlib SVG/Markdown generator and daily GitHub Actions automation (live GraphQL stats + custom dot activity heatmap).
 - **Source of Truth**:
   - Product & technical specification: `SPEC.md`
   - Sequential implementation plan: `TASKS.md`
@@ -22,8 +22,8 @@
   - `cmd/gen-profile/`: CLI entrypoint, flags (`--config`, `--out-dir`, `--offline`), wiring, exit codes.
   - `internal/config/`: `profile.config.json` loading and validation.
   - `internal/github/`: GitHub GraphQL client, `PROFILE_TOKEN` -> `GITHUB_TOKEN` fallback, streak, language and daily contribution (`Days`) aggregation.
-  - `internal/render/`: Self-contained mono spec-sheet SVG renderers (`header.svg`, `sheet.svg`, `activity.svg`), shared theme (palette tokens, light-mode `<style>`, panel frame, text/bar helpers, XML helpers), and `README.md` assembly.
-  - `assets/`: Generated SVGs (`header.svg`, `sheet.svg`, `activity.svg`).
+  - `internal/render/`: Self-contained cosmic dot-matrix SVG renderers (`dashboard.go`, `globe.go`, `activity.go`), shared theme/LED/frame helpers (`cosmic.go`), generic XML/text/atomic-write helpers (`theme.go`), and `README.md` assembly (`readme.go`).
+  - `assets/`: Generated SVGs (`dashboard.svg`, `activity.svg`).
   - `.github/workflows/`: Automated daily profile update workflow (`update-profile.yml`: test guard, generator, `[skip ci]` commit).
 - **Conventions**:
   - Idiomatic Go (`gofmt` clean, small focused packages, explicit error wrapping with `%w`, table-driven tests with `testing` and `net/http/httptest`).
@@ -41,7 +41,7 @@
 - **Project-Specific Rules**:
   - **Zero External Go Dependencies**: Keep `go.mod` free of third-party modules and keep the `go 1.24` directive for CI compatibility.
   - **GitHub SVG CSP & Valid XML**: Every generated SVG must be self-contained (no `<script>`, no external fonts/stylesheets/images), XML-escape all dynamic text, and validate cleanly with `encoding/xml`.
-  - **Mono Spec-Sheet Design**: Palette, type scale, 840px panel width and heatmap ramp come only from `theme.go` tokens (near-black/off-white + single `#ff5f1f` accent); no glow, gradients, rounded corners, scanlines or ASCII art. Every SVG carries a `@media (prefers-color-scheme: light)` block.
+  - **Cosmic Dot-Matrix Design**: Palette (with alpha), type stacks, 840px rounded frame, dot-grid pattern, glow filter, 5×7 LED glyphs and heatmap ramp come only from `cosmic.go` tokens (ice `#8ec5ff`/`#1f63d1` accent + ember `#ff7a45`/`#c9461a` urgent). Every SVG carries `@media (prefers-color-scheme: light)` and `@media (prefers-reduced-motion: reduce)` blocks. Motion uses CSS `@keyframes` only (no JS, SMIL `<animate*>`, or `<foreignObject>`), and static frames remain complete when animations are disabled.
   - **Privacy & Secret Hygiene**: Never log `PROFILE_TOKEN`/`GITHUB_TOKEN` and never emit private repository names or URLs into generated SVGs (the heatmap carries only date + count), `README.md`, or stdout/stderr.
   - **CI Loop Protection**: Automated commits must include `[skip ci]`, and `.github/workflows/update-profile.yml` must not trigger on pushes touching only `assets/**` or `README.md`.
 

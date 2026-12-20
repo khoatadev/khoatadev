@@ -1,47 +1,55 @@
 # SPEC — GitHub Profile README (`khoatadev`)
 
 ## 1. Tổng quan & Mục tiêu (Problem & Goals)
-- **Bối cảnh / Vấn đề**: Các giải pháp widget bên thứ 3 (như `github-readme-stats.vercel.app`) thường xuyên lỗi rate-limit/downtime, còn ASCII text dán thẳng vào Markdown dễ vỡ dòng trên mobile. Giao diện terminal xanh phosphor trước đây quá giống template "AI-generated".
+- **Bối cảnh / Vấn đề**: Các giải pháp widget bên thứ 3 (như `github-readme-stats.vercel.app`) thường xuyên lỗi rate-limit/downtime, còn ASCII text dán thẳng vào Markdown dễ vỡ dòng trên mobile.
 - **Mục tiêu cốt lõi**:
-  - Xây dựng GitHub Profile README theo phong cách **"spec sheet" công nghiệp**: nền gần đen `#0d0d0d` + trắng ngà ấm `#e8e6e1`, MỘT màu nhấn cam `#ff5f1f`, góc vuông, đường kẻ mảnh, số liệu lớn, không glow/scanlines/ASCII art. Mỗi SVG tự chuyển sang giao diện paper/ink khi người xem dùng GitHub Light mode.
-  - Tự động hóa hoàn toàn việc kéo GitHub Stats + vẽ SVG (kể cả activity heatmap) hàng ngày qua GitHub Actions, không phụ thuộc dịch vụ thống kê bên thứ 3.
+  - Xây dựng GitHub Profile README theo phong cách **cosmic dot-matrix**: nền không gian gần đen `#020306` + lưới chấm thưa, quả địa cầu wireframe với vòng quỹ đạo và vệ tinh phía sau các thẻ bento bo góc trong mờ, số liệu LED ma trận chấm 5×7, biểu đồ chấm, nhấn xanh băng (`acc`) cho trạng thái live/today/ngôn ngữ top và cam ember (`ember`) cho trạng thái khẩn cấp/ngày cao điểm. Mỗi SVG tự chuyển sang giao diện sáng khi người xem dùng OS Light mode.
+  - Chuyển động nhẹ chỉ bằng CSS `@keyframes` (chấm sáng tuần tự, chấm live nhấp nháy, vòng quỹ đạo trôi), tự tắt dưới `prefers-reduced-motion`; khung hình tĩnh vẫn hoàn chỉnh khi không chạy animation.
+  - Tự động hóa hoàn toàn việc kéo GitHub Stats + vẽ SVG (kể cả dot activity heatmap) hàng ngày qua GitHub Actions, không phụ thuộc dịch vụ thống kê bên thứ 3.
   - Quản lý nội dung cá nhân (header, specs) tập trung trong 1 file config duy nhất để chỉnh sửa mà không cần đụng code.
 
 ## 2. Phạm vi & Giới hạn (Scope & Non-goals)
 ### In-scope
-- **Header** (`assets/header.svg`): tên dạng typography cỡ lớn, thanh nhấn cam 48x4, role, tagline, `<LOCATION> / <YYYY>` và `UPDATED <YYYY-MM-DD>` căn phải.
-- **Spec Sheet** (`assets/sheet.svg`): cột specs key/value (`01 SPEC`), lưới 3x2 số liệu lớn (`02 STATS`: COMMITS, STARS, REPOS, FOLLOWERS, STREAK, LONGEST), thanh ngôn ngữ dạng `<rect>` (`03 LANGUAGES`).
-- **Activity Heatmap** (`assets/activity.svg`): heatmap 53 tuần x 7 ngày render bằng Go từ contribution calendar đã fetch (không đổi GraphQL query), thang xám + ngày cao điểm màu cam, nhãn tháng/thứ, tổng contribution, chú giải (`04 ACTIVITY`).
-- **Go CLI Generator (stdlib-only)**: đọc `profile.config.json`, gọi GitHub GraphQL API (`PROFILE_TOKEN` để gộp đóng góp private, tự fallback `GITHUB_TOKEN`), render SVG và lắp ghép `README.md` căn trái với 3 panel cùng độ rộng.
-- **GitHub Actions Daily Automation**: cron hàng ngày + `workflow_dispatch`, chỉ commit khi output đổi, chống vòng lặp commit.
+- **Dashboard** (`assets/dashboard.svg`): khung bo góc 840px + lưới chấm + quả địa cầu wireframe/halo/2 vòng quỹ đạo/2 vệ tinh phía sau + header row (tên, subtitle, LED `DD.MM`, nhãn `UPDATED`) + Row A (hero `COMMITS` LED + live line 3 trạng thái + chuỗi 30 ngày; `WEEK` LED + ma trận 13×4; `THIS WEEK` cột chấm theo tuần bắt đầu Thứ 2) + Row B (4 thẻ nhỏ LED: `STARS`, `REPOS`, `FOLLOWERS`, `LONGEST`) + Row C (`SPECS` key/value, `LANGUAGES` 26 chấm/dòng, chiều cao co giãn theo số dòng).
+- **Activity Heatmap** (`assets/activity.svg`): heatmap chấm 53 tuần × 7 ngày render bằng Go từ contribution calendar đã fetch (không đổi GraphQL query), trên cùng khung cosmic, ngày cao điểm `ember` phát sáng, ngày hôm nay `acc` nhấp nháy (hoặc vòng rỗng khi count = 0), nhãn tháng/thứ, tổng contribution, footer `PEAK` và chú giải `LESS`/`MORE`.
+- **Go CLI Generator (stdlib-only)**: đọc `profile.config.json`, gọi GitHub GraphQL API (`PROFILE_TOKEN` để gộp đóng góp private, tự fallback `GITHUB_TOKEN`), render 2 SVG và lắp ghép `README.md` căn trái (`dashboard.svg` rồi `activity.svg`).
+- **GitHub Actions Daily Automation**: cron hàng ngày + `workflow_dispatch`, chạy test guard + generator, chỉ commit khi output đổi, chống vòng lặp commit.
 
 ### Non-goals
 - Không dùng service stats động bên thứ 3, không dùng Action bên thứ 3 để vẽ contribution graph.
-- Không font/ảnh/script ngoài, không animation (CSP của GitHub `camo`).
+- Không font/ảnh/script ngoài, không embedded font, không `<foreignObject>`, không JS, không SMIL (`<animate*>`).
 - Không có 2 bộ asset Light/Dark riêng: mỗi SVG tự thích ứng bằng `prefers-color-scheme`.
 - Không Featured Projects, socials, quote ngẫu nhiên, ASCII art.
 - Không dùng thư viện Go bên thứ 3.
 
 ## 3. Luồng người dùng & Tính năng cốt lõi
-1. **Flow 1 (Theme + Header)**: config `header` -> `render.Header` -> `assets/header.svg` -> README nhúng đầu tiên.
-2. **Flow 2 (Spec Sheet)**: config `specs` + `GitHubStats` -> `render.Sheet` -> `assets/sheet.svg` -> README nhúng thứ hai.
-3. **Flow 3 (Activity Heatmap)**: GraphQL calendar -> `GitHubStats.Days` -> `render.Activity` -> `assets/activity.svg` -> README nhúng thứ ba; workflow chạy test guard + generator + auto-commit `[skip ci]`.
+1. **Flow 1 (Dashboard)**: `profile.config.json` + `GitHubStats` -> `render.Dashboard` (kèm `globe`) -> `assets/dashboard.svg` -> README nhúng đầu tiên.
+2. **Flow 2 (Activity Heatmap)**: GraphQL calendar -> `GitHubStats.Days` -> `render.Activity` -> `assets/activity.svg` -> README nhúng thứ hai; workflow chạy test guard + generator + auto-commit `[skip ci]`.
 
 ### Chi tiết tính năng
-- **Theme**: token palette dùng CSS class (`bg`, `rule`, `fg`, `mute`, `acc`, heatmap `l0`..`l4`); giá trị dark là mặc định và cũng là presentation attribute fallback, giá trị light nằm trong `@media (prefers-color-scheme: light)`.
+- **Tokens (với alpha)**: phần tử mang giá trị dark làm presentation attribute fallback + class CSS để `<style>` ghi đè trong `@media (prefers-color-scheme: light)`.
 
-  | token | dark | light |
-  |---|---|---|
-  | `bg` | `#0d0d0d` | `#f2f0eb` |
-  | `rule` | `#2a2a2a` | `#d4d1ca` |
-  | `fg` | `#e8e6e1` | `#111111` |
-  | `mute` | `#6b6b6b` | `#75716a` |
-  | `acc` | `#ff5f1f` | `#ff5f1f` |
+  | token | dark | light | dùng cho |
+  |---|---|---|---|
+  | `bg` | `#020306` 1 | `#eef1f6` 1 | nền canvas |
+  | `panel` | `#0e121c` .42 | `#ffffff` .40 | nền thẻ bento |
+  | `line` | `#c8dcff` .09 | `#0a1e46` .10 | viền khung/thẻ |
+  | `fg` | `#eef3fb` 1 | `#0a0f1a` 1 | chữ chính, chấm sáng |
+  | `mute` | `#8b94a8` 1 | `#5d6678` 1 | nhãn, meta |
+  | `dim` | `#c8dcff` .14 | `#0a1e46` .13 | chấm chưa sáng |
+  | `acc` | `#8ec5ff` 1 | `#1f63d1` 1 | băng: live/today/current/ngôn ngữ top |
+  | `ember` | `#ff7a45` 1 | `#c9461a` 1 | khẩn cấp: streak at risk, heatmap peak |
+  | `grid` | `#d7e4ff` .16 | `#1e283c` .20 | lưới chấm nền |
+  | `gf` | `#8ec5ff` .30 | `#1f63d1` .30 | nét trước địa cầu + viền |
+  | `gb` | `#8ec5ff` .09 | `#1f63d1` .10 | nét sau địa cầu |
+  | `orb` | `#8ec5ff` .50 | `#1f63d1` .45 | vòng quỹ đạo |
+  | `l1..l4` | `#eef3fb` .28/.50/.75/1 | `#0a0f1a` .25/.45/.70/1 | các mức heatmap |
 
-  Heatmap ramp L0..L4 dark: `#1a1a1a #3a3a3a #6b6b6b #a8a6a1 #e8e6e1`; light: `#e4e1da #c4c0b8 #8f8b84 #55524d #111111`. Màu nhấn không dùng cho chữ nhỏ.
-- **Frame & Type**: panel cố định `840px`, góc vuông, viền 1px `rule`, padding 32; font stack mono (`'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Consolas, monospace`), thang cỡ chữ display 44 / numeral 28 / body 14 / label 11.
+- **Frame & Type**: panel cố định `840px`, góc bo `rx="24"` (clipPath `frame`), nền + pattern lưới chấm `24×24`, viền 1px `line` inset `0.5` (`rx="23.5"`), padding ngoài `24`; thẻ bo `rx="20"`, viền inset `rx="19.5"`, padding trong `20`. Font stack hệ thống không tải ngoài: mono (`'Space Mono', 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace`) cho nhãn/số/meta và sans (`'Be Vietnam Pro', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif`) cho spec values/tên ngôn ngữ/câu ghi chú.
+- **LED Glyphs & Motion CSS**: chữ số LED vẽ bằng `<circle>` từ bảng 5×7 trong Go (`0-9 K M / - . : space`); số vượt sức chứa (hero 6, thẻ nhỏ 5) tự rút gọn `K`/`M`. Hiệu ứng CSS `@keyframes blink`, `lit` (`backwards` fill + `animation-delay`), `flow` (vòng quỹ đạo); hero LED dùng lớp `.halo` (glow chỉ ở dark mode, tắt ở light mode); mọi animation tắt trong `@media (prefers-reduced-motion: reduce)`.
+- **Globe & Orbits**: phép chiếu trực giao nghiêng 22° tâm cố định `(430, 318)` bán kính `205`, 8 kinh tuyến + 5 vĩ tuyến tách nét trước (`gf`)/sau (`gb`), halo gradient (`#halo`), 2 vòng quỹ đạo nét đứt có class `flow` và 2 vệ tinh `acc` nhấp nháy phát sáng, vẽ trước mọi thẻ bento trong vùng clip.
 - **Privacy-Safe GitHub Stats Aggregator**: chỉ xuất số liệu tổng hợp; `GitHubStats.Days` chỉ chứa ngày + số đóng góp, không có dữ liệu cấp repo; tuyệt đối không ghi tên/URL repo private vào SVG hay log.
-- **Heatmap**: cột = tuần (bắt đầu Chủ nhật, như GitHub), hàng = thứ trong tuần, cell 11 gap 3; mức L0 cho ngày 0, L1..L4 theo tứ phân vị của các ngày khác 0; ngày cao nhất (ngày gần nhất nếu hòa) tô `acc`; dữ liệu rỗng hoặc toàn 0 -> toàn L0, không có dòng PEAK, tổng `0`.
+- **Heatmap**: khung cosmic cao `256px`, 1 thẻ `792×208`; cột = tuần (Chủ nhật đầu, tối đa 53), hàng = thứ, pitch `13.2`, chấm bán kính `4.6`; nhãn tháng bỏ qua `col >= 51`; mức L0 (`dim`) cho ngày 0, L1..L4 theo tứ phân vị của các ngày khác 0; ngày cao nhất (ngày gần nhất nếu hòa) tô `ember` + glow (ưu tiên hơn today); ngày hôm nay tô `acc` blink + glow khi count > 0, hoặc vòng `acc-s` bán kính `4` khi count = 0; dữ liệu rỗng toàn `dim`, không `PEAK`, tổng `0`.
 
 ## 4. Tech Stack & Architecture (Concise English Contracts)
 ### Stack & Dependencies
@@ -57,13 +65,14 @@ khoatadev/
 │   ├── config/                  # Load & validate profile.config.json
 │   ├── github/                  # GraphQL client, token fallback, stats/streak/language/Days aggregation
 │   └── render/
-│       ├── theme.go             # Palette tokens, light-mode <style>, panel frame, text/bar/XML/atomic-write helpers
-│       ├── header.go            # assets/header.svg
-│       ├── sheet.go             # assets/sheet.svg
-│       ├── activity.go          # assets/activity.svg (heatmap)
+│       ├── cosmic.go            # Alpha tokens, light/motion <style>, frame, card, text, LED glyphs, dot helpers
+│       ├── dashboard.go         # assets/dashboard.svg (header row + bento cards)
+│       ├── globe.go             # Orthographic wireframe globe, halo, orbit rings, satellites
+│       ├── activity.go          # assets/activity.svg (dot heatmap)
+│       ├── theme.go             # Generic helpers (escapeXML, truncate, writeFileAtomic, formatInt)
 │       ├── readme.go            # README.md assembly
-│       └── render_test.go
-├── assets/                      # Generated header.svg, sheet.svg, activity.svg
+│       └── *_test.go            # Unit, XML, layout, globe, privacy and asset tests
+├── assets/                      # Generated dashboard.svg, activity.svg
 ├── .github/workflows/update-profile.yml
 ├── profile.config.json
 ├── README.md                    # Generated
@@ -72,12 +81,13 @@ khoatadev/
 
 ### Key Architectural Decisions (ADRs)
 - **ADR-1 (Go stdlib-only generator)**: strict static typing, zero dependency drift, single-binary build in CI.
-- **ADR-2 (Self-contained SVG panels over raw Markdown)**: SVGs keep alignment, palette and typography everywhere, including GitHub mobile and Light mode.
+- **ADR-2 (2 self-contained SVG panels)**: `dashboard.svg` + `activity.svg` keep alignment, palette and mobile readability without splitting the globe/grid across panels.
 - **ADR-3 (Dual-token fallback `PROFILE_TOKEN` -> `GITHUB_TOKEN`)**: zero-config public stats, optional upgrade to private contributions.
 - **ADR-4 (`go 1.24` directive)**: keeps `actions/setup-go` resolving a stable toolchain.
-- **ADR-5 (Custom Go heatmap over a third-party contribution-graph Action)**: reuses the calendar data already fetched (no query change), removes a third-party Action, matches the palette exactly, static output. Trade-off: no animation (intended).
-- **ADR-6 (In-SVG `prefers-color-scheme`)**: one file per panel; elements also carry dark presentation attributes so renderers that ignore `<style>` still show the dark version.
-- **ADR-7 (Geometric `<rect>` bars)**: crisper and font-independent compared to block characters.
+- **ADR-5 (5×7 LED circles in Go)**: avoids external font blocking (`camo`) and non-stdlib font subsetting.
+- **ADR-6 (CSS-only `@keyframes` motion)**: works in `<img>` SVGs, disabled under `prefers-reduced-motion`, static frame stays complete via `backwards` fill.
+- **ADR-7 (Alpha tokens + in-SVG `prefers-color-scheme`)**: one file per panel with dark presentation-attribute fallback and automatic light-mode override.
+- **ADR-8 (Build-time globe projection)**: deterministic, testable orthographic projection sampled into front/back `<path>` elements.
 
 ### Data Model / Schema
 - `ProfileConfig` (`profile.config.json`):
@@ -93,27 +103,31 @@ khoatadev/
 - `OfflineFixture` returns 371 deterministic days ending `FetchedAt` (formula-based, no randomness, zero days and one clear peak).
 
 ### Interfaces / API / CLI Contracts
-- `render.Header(cfg, stats)`, `render.Sheet(cfg, stats)`, `render.Activity(stats)` return SVG strings; `WriteHeader`, `WriteSheet`, `WriteActivity` write them atomically.
-- `render.README(cfg)`: left-aligned, embeds `assets/header.svg`, `assets/sheet.svg`, `assets/activity.svg` in that order.
-- **CLI (`gen-profile`)**: `go run ./cmd/gen-profile [--config profile.config.json] [--out-dir .] [--offline]`; env `PROFILE_TOKEN` (priority), `GITHUB_TOKEN` (fallback), `GITHUB_USERNAME` (override). Writes the three SVGs and `README.md`, printing one `generated <path>` line each (never tokens or private repo names). Exit `0` on success, non-zero with a clear stderr message on invalid config, missing token (online) or API/write failure.
+- `render.Dashboard(cfg, stats)` and `render.Activity(stats)` return SVG strings (`stats` may be nil); `WriteDashboard` and `WriteActivity` write them atomically.
+- `render.README(cfg)`: left-aligned, embeds `assets/dashboard.svg` then `assets/activity.svg`.
+- **CLI (`gen-profile`)**: `go run ./cmd/gen-profile [--config profile.config.json] [--out-dir .] [--offline]`; env `PROFILE_TOKEN` (priority), `GITHUB_TOKEN` (fallback), `GITHUB_USERNAME` (override). Writes the two SVGs and `README.md`, printing one `generated <path>` line each (never tokens or private repo names). Exit `0` on success, non-zero with a clear stderr message on invalid config, missing token (online) or API/write failure.
 - **GitHub GraphQL Query (`POST https://api.github.com/graphql`)**: `contributionsCollection` (contribution calendar + commit totals), `repositories` (first 100 owned non-fork repos: `stargazerCount`, `languages`), `followers.totalCount`; 15s timeout; errors never clobber existing assets.
 
 ## 5. Edge Cases & Ràng buộc
 - XML special chars (`<`, `>`, `&`, `"`, `'`) in config text must be escaped so every SVG stays valid XML.
-- Long name/role/tagline/spec values are truncated with `...` (rune-based) to fit the 840px panel.
+- Nil stats / zero `FetchedAt` render `--.--` date, `--` week and dim dots without errors.
+- Huge LED numbers truncate compactly (`K`/`M`) within capacity (hero 6 chars, small cards 5 chars).
+- Long name/role/tagline/spec values/language names are truncated with `...` (rune-based) to fit cards.
+- 0 specs/languages show placeholders; up to 8 specs grow Row C and dashboard height cleanly.
 - No token locally: `--offline` uses the deterministic fixture; online mode without any token prints a clear error.
-- GitHub API errors, rate limits, timeouts or a malformed calendar date return a non-zero exit without touching existing generated files.
-- Current streak is correct when today has no contribution yet; language percentages never divide by zero.
-- Heatmap: partial first week, 365 vs 371 days and leap years are laid out by date into at most 53 columns; empty or all-zero data renders cleanly.
+- GitHub API errors, rate limits, timeouts or malformed calendar dates return non-zero without touching existing assets.
+- Current streak handles today = 0 (`AT RISK TODAY` in `ember` when streak > 0; `NO ACTIVE STREAK` in `dim` when streak = 0); language percentages never divide by zero.
+- Heatmap: partial first week, 365 vs 371 days and leap years lay out into at most 53 columns; peak wins over today; empty data renders all `dim` with no `PEAK` and no today marker.
 - CI loop protection: bot commits carry `[skip ci]` and the workflow triggers only on `cron`, `workflow_dispatch`, or pushes to `cmd/**`, `internal/**`, `profile.config.json`, `.github/workflows/**` (not `assets/**` or `README.md`).
-- GitHub SVG CSP: no `<script>`, external fonts, stylesheets or images; everything static and self-contained.
+- GitHub SVG CSP: no `<script>`, external fonts, stylesheets, images, `<foreignObject>`, or SMIL; self-contained.
 - Privacy: never log tokens, never commit secrets, never emit private repo names or URLs.
-- Performance: generator finishes in under 3s online and under 200ms offline.
+- Performance & size: generator finishes in under 3s online / 200ms offline; dashboard < 120 KB, activity < 80 KB.
 
 ## 6. Tiêu chí hoàn thành tổng thể (Acceptance Criteria)
-- [ ] `go run ./cmd/gen-profile --offline` sinh `assets/header.svg`, `assets/sheet.svg`, `assets/activity.svg` (XML hợp lệ, rộng 840, có khối `prefers-color-scheme: light`) và `README.md` nhúng đúng 3 asset theo thứ tự.
-- [ ] Chế độ online kéo được stats thật (commits, stars, repos, followers, streak, languages, calendar) mà không lộ tên repo private.
+- [x] `go run ./cmd/gen-profile --offline` sinh `assets/dashboard.svg`, `assets/activity.svg` (XML hợp lệ, rộng 840, có `prefers-color-scheme: light` và `prefers-reduced-motion: reduce`) và `README.md` nhúng đúng 2 asset theo thứ tự.
+- [ ] Chế độ online kéo được stats thật (commits, stars, repos, followers, streak, languages, calendar) mà không lộ tên/URL repo private.
 - [ ] Sửa `header.tagline` hoặc `specs` trong `profile.config.json` rồi chạy lại generator thì SVG cập nhật.
-- [ ] Heatmap hiển thị 53 tuần đúng vị trí thứ, mức tứ phân vị, ngày cao điểm màu cam, tổng và chú giải; dữ liệu rỗng vẫn render sạch.
-- [ ] Workflow `.github/workflows/update-profile.yml` hợp lệ, có test guard + generator + idempotent auto-commit `[skip ci]`, không còn bước Action bên thứ 3 vẽ contribution graph.
+- [x] Dashboard hiển thị header row, hero/week/this-week, 4 thẻ nhỏ LED, specs/languages và globe/orbits phía sau thẻ bento.
+- [x] Heatmap hiển thị 53 tuần dạng chấm đúng vị trí thứ, mức tứ phân vị, ngày cao điểm `ember`, ngày hôm nay `acc`, tổng và chú giải; dữ liệu rỗng vẫn render sạch.
+- [x] Workflow `.github/workflows/update-profile.yml` hợp lệ, có test guard + generator + idempotent auto-commit `[skip ci]`, cập nhật tên bước sinh `dashboard`, `activity` và `README`.
 - [ ] Toàn bộ kiểm tra (`gofmt`, `go vet ./...`, `go test -race ./...`, `go build ./...`) pass.
