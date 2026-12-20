@@ -4,7 +4,7 @@
 <g clip-path="url(#frame)"><rect width="840" height="256" class="bg" fill="#020306"/><rect width="840" height="256" fill="url(#grid)"/>
 <rect x="24" y="24" width="792" height="208" rx="20" class="panel" fill="#0e121c" fill-opacity="0.42"/><rect x="24.5" y="24.5" width="791" height="207" rx="19.5" fill="none" class="line-s" stroke="#c8dcff" stroke-opacity="0.09"/>
 <text x="44" y="50" class="mute" fill="#8b94a8" font-family="&apos;Space Mono&apos;, &apos;JetBrains Mono&apos;, &apos;SFMono-Regular&apos;, Consolas, monospace" font-size="10" letter-spacing="1.2">ACTIVITY · LAST 52 WEEKS</text>
-<text x="796" y="50" class="mute" fill="#8b94a8" font-family="&apos;Space Mono&apos;, &apos;JetBrains Mono&apos;, &apos;SFMono-Regular&apos;, Consolas, monospace" font-size="10" text-anchor="end" letter-spacing="1.2">476 CONTRIBUTIONS</text>
+<text x="796" y="50" class="mute" fill="#8b94a8" font-family="&apos;Space Mono&apos;, &apos;JetBrains Mono&apos;, &apos;SFMono-Regular&apos;, Consolas, monospace" font-size="10" text-anchor="end" letter-spacing="1.2">483 CONTRIBUTIONS</text>
 <text x="102.4" y="78" class="mute" fill="#8b94a8" font-family="&apos;Space Mono&apos;, &apos;JetBrains Mono&apos;, &apos;SFMono-Regular&apos;, Consolas, monospace" font-size="9" letter-spacing="1">JAN</text>
 <text x="155.2" y="78" class="mute" fill="#8b94a8" font-family="&apos;Space Mono&apos;, &apos;JetBrains Mono&apos;, &apos;SFMono-Regular&apos;, Consolas, monospace" font-size="9" letter-spacing="1">FEB</text>
 <text x="208" y="78" class="mute" fill="#8b94a8" font-family="&apos;Space Mono&apos;, &apos;JetBrains Mono&apos;, &apos;SFMono-Regular&apos;, Consolas, monospace" font-size="9" letter-spacing="1">MAR</text>
@@ -296,7 +296,7 @@
 <circle cx="597.4" cy="94.6" r="4.6" class="l1 lit" fill="#eef3fb" fill-opacity="0.28" style="animation-delay:902ms"/>
 <circle cx="597.4" cy="107.8" r="4.6" class="l1 lit" fill="#eef3fb" fill-opacity="0.28" style="animation-delay:906ms"/>
 <circle cx="597.4" cy="121" r="4.6" class="l1 lit" fill="#eef3fb" fill-opacity="0.28" style="animation-delay:910ms"/>
-<circle cx="597.4" cy="134.2" r="4.6" class="l3 lit" fill="#eef3fb" fill-opacity="0.75" style="animation-delay:914ms"/>
+<circle cx="597.4" cy="134.2" r="4.6" class="l2 lit" fill="#eef3fb" fill-opacity="0.5" style="animation-delay:914ms"/>
 <circle cx="597.4" cy="147.4" r="4.6" class="dim" fill="#c8dcff" fill-opacity="0.14"/>
 <circle cx="597.4" cy="160.6" r="4.6" class="dim" fill="#c8dcff" fill-opacity="0.14"/>
 <circle cx="597.4" cy="173.8" r="4.6" class="l1 lit" fill="#eef3fb" fill-opacity="0.28" style="animation-delay:926ms"/>
@@ -334,7 +334,7 @@
 <circle cx="663.4" cy="134.2" r="4.6" class="dim" fill="#c8dcff" fill-opacity="0.14"/>
 <circle cx="663.4" cy="147.4" r="4.6" class="dim" fill="#c8dcff" fill-opacity="0.14"/>
 <circle cx="663.4" cy="160.6" r="4.6" class="l1 lit" fill="#eef3fb" fill-opacity="0.28" style="animation-delay:1012ms"/>
-<circle cx="663.4" cy="173.8" r="4.6" class="l3 lit" fill="#eef3fb" fill-opacity="0.75" style="animation-delay:1016ms"/>
+<circle cx="663.4" cy="173.8" r="4.6" class="l2 lit" fill="#eef3fb" fill-opacity="0.5" style="animation-delay:1016ms"/>
 <circle cx="676.6" cy="94.6" r="4.6" class="l1 lit" fill="#eef3fb" fill-opacity="0.28" style="animation-delay:1010ms"/>
 <circle cx="676.6" cy="107.8" r="4.6" class="l3 lit" fill="#eef3fb" fill-opacity="0.75" style="animation-delay:1014ms"/>
 <circle cx="676.6" cy="121" r="4.6" class="l3 lit" fill="#eef3fb" fill-opacity="0.75" style="animation-delay:1018ms"/>
