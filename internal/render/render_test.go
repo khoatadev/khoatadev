@@ -153,8 +153,8 @@ func TestREADMEDashboardFirstLeftAligned(t *testing.T) {
 	if !strings.HasPrefix(md, "![khoatadev dashboard](assets/dashboard.svg)") {
 		t.Errorf("README must start with the dashboard embed:\n%s", md)
 	}
-	if strings.Contains(md, "<div") || strings.Contains(md, "banner") || strings.Contains(md, "header.svg") {
-		t.Errorf("README must be left-aligned without banner or header:\n%s", md)
+	if strings.Contains(md, "<div") || strings.Contains(md, "banner") || strings.Contains(md, "header.svg") || strings.Contains(md, "sheet.svg") {
+		t.Errorf("README must be left-aligned without banner, header or sheet:\n%s", md)
 	}
 }
 
@@ -216,145 +216,28 @@ func TestFormatInt(t *testing.T) {
 	}
 }
 
-func TestBarFillWidth(t *testing.T) {
-	tests := []struct {
-		pct  float64
-		want int
-	}{{-5, 0}, {0, 0}, {25, 100}, {50, 200}, {100, 400}, {150, 400}}
-	for _, tt := range tests {
-		if got := barFillWidth(tt.pct, 400); got != tt.want {
-			t.Errorf("barFillWidth(%v) = %d, want %d", tt.pct, got, tt.want)
-		}
-	}
-	if bar := rectBar(0, 0, 100, 8, 0, tokFG); strings.Count(bar, "<rect") != 1 {
-		t.Errorf("0%% bar should render the track only: %s", bar)
-	}
-}
-
-func TestSheetValidXMLAndContent(t *testing.T) {
-	cfg := testConfig()
-	cfg.Specs = []config.Spec{
-		{Key: `a<b>&"c"`, Value: `v<&>'"`},
-		{Key: "Long", Value: strings.Repeat("v", 200)},
-	}
-	stats := github.OfflineFixture()
-	svg := Sheet(cfg, stats)
-	assertValidXML(t, []byte(svg))
-	for _, want := range []string{
-		`width="840"`, "01", "SPEC", "02", "STATS", "03", "LANGUAGES",
-		"COMMITS", "STARS", "REPOS", "FOLLOWERS", "STREAK", "LONGEST",
-		">1,234<", ">42.1<", `text-anchor="end"`, `font-size="28"`,
-		tokAcc.dark, tokBG.dark, tokRule.dark, "@media (prefers-color-scheme: light)",
-		"A&lt;B&gt;&amp;&quot;C&quot;", "v&lt;&amp;&gt;&apos;&quot;",
-	} {
-		if !strings.Contains(svg, want) {
-			t.Errorf("sheet missing %q", want)
-		}
-	}
-	for _, stat := range []string{fmt.Sprintf(">%dd<", stats.CurrentStreak), fmt.Sprintf(">%dd<", stats.LongestStreak)} {
-		if !strings.Contains(svg, stat) {
-			t.Errorf("sheet missing streak %q", stat)
-		}
-	}
-	if strings.Contains(svg, strings.Repeat("v", 40)) {
-		t.Error("long spec value was not truncated")
-	}
-	for _, bad := range append(forbiddenMarkup(), "░", "█", "Tux", "private") {
-		if strings.Contains(svg, bad) {
-			t.Errorf("sheet contains forbidden %q", bad)
-		}
-	}
-}
-
-func TestSheetLanguageBarsProportional(t *testing.T) {
-	stats := github.OfflineFixture()
-	stats.TopLanguages = []github.Language{{Name: "Go", Percent: 50}, {Name: "TS", Percent: 25}, {Name: "C", Percent: 0}}
-	svg := Sheet(testConfig(), stats)
-	assertValidXML(t, []byte(svg))
-	half, quarter := barFillWidth(50, sheetLangTrackW), barFillWidth(25, sheetLangTrackW)
-	if !strings.Contains(svg, fmt.Sprintf(`width="%d" height="8" fill="%s"`, half, tokAcc.dark)) {
-		t.Errorf("top language fill must be accent with width %d", half)
-	}
-	if !strings.Contains(svg, fmt.Sprintf(`width="%d" height="8" fill="%s"`, quarter, tokFG.dark)) {
-		t.Errorf("second language fill must be fg with width %d", quarter)
-	}
-	if half != 2*quarter {
-		t.Errorf("fills not proportional: %d vs %d", half, quarter)
-	}
-	if got := strings.Count(svg, fmt.Sprintf(`width="%d" height="8"`, sheetLangTrackW)); got != 3 {
-		t.Errorf("want 3 full-width tracks, got %d", got)
-	}
-}
-
-func TestSheetNoLanguagesNoSpecs(t *testing.T) {
-	cfg := testConfig()
-	cfg.Specs = nil
-	stats := github.OfflineFixture()
-	stats.TopLanguages = nil
-	svg := Sheet(cfg, stats)
-	assertValidXML(t, []byte(svg))
-	if !strings.Contains(svg, ">no data<") {
-		t.Error("empty languages should show 'no data'")
-	}
-	if !strings.Contains(svg, ">SPEC<") || !strings.Contains(svg, ">1,234<") {
-		t.Error("layout must hold with 0 specs")
-	}
-	if strings.Contains(Sheet(cfg, nil), "NaN") {
-		t.Error("nil stats must render cleanly")
-	}
-}
-
-func TestSheetLargeNumbersFitCell(t *testing.T) {
-	stats := github.OfflineFixture()
-	stats.TotalCommits = 1234567
-	svg := Sheet(testConfig(), stats)
-	assertValidXML(t, []byte(svg))
-	if !strings.Contains(svg, ">1,234,567<") {
-		t.Error("million-scale numbers must use thousands separators")
-	}
-	if w := textWidth("1,234,567", styleNumeral); w > sheetStatsColW {
-		t.Errorf("numeral width %v exceeds cell %d", w, sheetStatsColW)
-	}
-}
-
-func TestSheetHeightGrowsWithSpecsAndLanguages(t *testing.T) {
-	small := testConfig()
-	small.Specs = nil
-	big := testConfig()
-	big.Specs = make([]config.Spec, 8)
-	for i := range big.Specs {
-		big.Specs[i] = config.Spec{Key: "k", Value: "v"}
-	}
-	st := github.OfflineFixture()
-	if h1, h2 := svgHeight(t, Sheet(small, st)), svgHeight(t, Sheet(big, st)); h2 <= h1 {
-		t.Errorf("8 specs height %d should exceed 0 specs height %d", h2, h1)
-	}
-}
-
-func TestSheetPrivacy(t *testing.T) {
-	svg := Sheet(testConfig(), github.OfflineFixture())
-	if strings.Contains(strings.ToLower(svg), "private") {
-		t.Error("sheet must not mention private repositories")
-	}
-}
-
 func TestREADMEEmbedsAllAssetsInOrder(t *testing.T) {
 	md := README(testConfig())
+	want := "![khoatadev dashboard](assets/dashboard.svg)\n\n![khoatadev activity](assets/activity.svg)\n"
+	if md != want {
+		t.Errorf("README = %q, want %q", md, want)
+	}
 	d := strings.Index(md, "](assets/dashboard.svg)")
-	n := strings.Index(md, "](assets/sheet.svg)")
 	a := strings.Index(md, "](assets/activity.svg)")
-	if d < 0 || n < 0 || a < 0 || !(d < n && n < a) {
-		t.Errorf("assets missing or out of order (dashboard=%d sheet=%d activity=%d)", d, n, a)
+	if d < 0 || a < 0 || !(d < a) {
+		t.Errorf("assets missing or out of order (dashboard=%d activity=%d)", d, a)
 	}
-	if got := strings.Count(md, "!["); got != 3 {
-		t.Errorf("README must embed exactly 3 images, got %d", got)
+	if got := strings.Count(md, "!["); got != 2 {
+		t.Errorf("README must embed exactly 2 images, got %d", got)
 	}
-	if strings.Contains(md, "snake") {
-		t.Errorf("README must not reference the snake:\n%s", md)
+	for _, bad := range []string{"sheet.svg", "header.svg", "snake"} {
+		if strings.Contains(md, bad) {
+			t.Errorf("README must not reference %s:\n%s", bad, md)
+		}
 	}
 }
 
-func TestGeneratedAssetsExactlyThree(t *testing.T) {
+func TestGeneratedAssetsExactlyTwo(t *testing.T) {
 	entries, err := os.ReadDir(filepath.Join("..", "..", "assets"))
 	if err != nil {
 		t.Skipf("assets/ not generated: %v", err)
@@ -363,13 +246,13 @@ func TestGeneratedAssetsExactlyThree(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	if strings.Join(names, ",") != "activity.svg,dashboard.svg,sheet.svg" {
-		t.Errorf("assets/ must contain exactly dashboard, sheet and activity SVGs, got %v", names)
+	if strings.Join(names, ",") != "activity.svg,dashboard.svg" {
+		t.Errorf("assets/ must contain exactly dashboard and activity SVGs, got %v", names)
 	}
 }
 
 func TestGeneratedAssetsValid(t *testing.T) {
-	for _, name := range []string{"dashboard.svg", "sheet.svg", "activity.svg"} {
+	for _, name := range []string{"dashboard.svg", "activity.svg"} {
 		data, err := os.ReadFile(filepath.Join("..", "..", "assets", name))
 		if err != nil {
 			t.Errorf("assets/%s missing: %v", name, err)

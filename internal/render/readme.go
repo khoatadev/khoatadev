@@ -11,7 +11,6 @@ import (
 func README(cfg *config.ProfileConfig) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "![%s dashboard](assets/dashboard.svg)\n\n", cfg.Username)
-	fmt.Fprintf(&b, "![%s spec sheet](assets/sheet.svg)\n\n", cfg.Username)
 	fmt.Fprintf(&b, "![%s activity](assets/activity.svg)\n", cfg.Username)
 	return b.String()
 }

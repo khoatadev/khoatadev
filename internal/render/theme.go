@@ -222,32 +222,6 @@ func formatInt(n int) string {
 	return b.String()
 }
 
-// barFillWidth maps percent (clamped to 0..100) onto a track of trackW px.
-func barFillWidth(percent float64, trackW int) int {
-	switch {
-	case percent <= 0:
-		return 0
-	case percent >= 100:
-		return trackW
-	}
-	return int(percent/100*float64(trackW) + 0.5)
-}
-
-// rectBar renders a geometric bar: a full-width `rule` track and a fill of
-// the given token proportional to percent. Both are square <rect> elements.
-func rectBar(x, y, trackW, h int, percent float64, fill token) string {
-	out := fillRect(x, y, trackW, h, tokRule)
-	if w := barFillWidth(percent, trackW); w > 0 {
-		out += "\n" + fillRect(x, y, w, h, fill)
-	}
-	return out
-}
-
-// hairline renders a 1px full-inner-width `rule` divider at y.
-func hairline(y int) string {
-	return fillRect(panelPad, y, panelWidth-2*panelPad, 1, tokRule)
-}
-
 // sectionLabel renders a numbered section label such as "01 SPEC": the
 // index in the accent color, the title in `mute`.
 func sectionLabel(x, y int, index, title string) string {

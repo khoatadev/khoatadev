@@ -66,11 +66,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
 		return 1
 	}
-	sheetPath := filepath.Join(*outDir, "assets", "sheet.svg")
-	if err := render.WriteSheet(sheetPath, cfg, stats); err != nil {
-		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
-		return 1
-	}
 	activityPath := filepath.Join(*outDir, "assets", "activity.svg")
 	if err := render.WriteActivity(activityPath, stats); err != nil {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
@@ -81,7 +76,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
 		return 1
 	}
-	fmt.Fprintf(stdout, "generated %s\ngenerated %s\ngenerated %s\ngenerated %s\n",
-		dashboardPath, sheetPath, activityPath, readmePath)
+	fmt.Fprintf(stdout, "generated %s\ngenerated %s\ngenerated %s\n",
+		dashboardPath, activityPath, readmePath)
 	return 0
 }
