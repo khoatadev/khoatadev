@@ -10,33 +10,43 @@ import (
 )
 
 const (
-	heatCols = 53 // week columns
-	heatRows = 7  // weekday rows (Sunday first, matching GitHub)
-	heatCell = 11
-	heatGap  = 3
-	heatStep = heatCell + heatGap
+	heatCols         = 53 // week columns
+	heatRows         = 7  // weekday rows (Sunday first, matching GitHub)
+	heatMinMonthCols = 3  // minimum columns between two month labels
 
-	heatGridX   = panelPad + 32 // room for the MON/WED/FRI labels
-	heatLabelY  = panelPad + sizeLabel
-	heatMonthY  = heatLabelY + 22
-	heatGridY   = heatMonthY + 9
-	heatFootGap = 28 // grid bottom -> footer baseline
+	heatHeight      = 256
+	heatGridX       = 76.0
+	heatGridY       = 88.0
+	heatPitch       = 13.2
+	heatMonthY      = 78.0
+	heatMaxMonthCol = 51 // columns >= 51 are skipped when rendering labels
+	heatDotR        = 4.6
+	heatRingR       = 4.0
+	heatFootY       = 214.0
+	heatLegendDotR  = 4.2
+	heatLegendStep  = 13.0
+)
 
-	heatMinMonthCols = 3 // minimum columns between two month labels
-	heatLegendGap    = 8
+var (
+	heatAxisStyle  = cText{size: 9, spacing: 1}
+	cosmicHeatRamp = [5]cosmicToken{cDim, cL1, cL2, cL3, cL4}
 )
 
 // activityGrid is the laid-out calendar: one level (0..4) per cell, with the
-// peak day tracked separately because it is drawn with the accent token.
+// peak day and today tracked separately for ember/ice highlighting.
 type activityGrid struct {
-	level   [heatCols][heatRows]int
-	filled  [heatCols][heatRows]bool
-	peakCol int
-	peakRow int
-	hasPeak bool
-	peak    github.Day
-	total   int
-	months  []monthLabel
+	level      [heatCols][heatRows]int
+	filled     [heatCols][heatRows]bool
+	peakCol    int
+	peakRow    int
+	hasPeak    bool
+	peak       github.Day
+	hasToday   bool
+	todayCol   int
+	todayRow   int
+	todayCount int
+	total      int
+	months     []monthLabel
 }
 
 type monthLabel struct {
@@ -89,7 +99,7 @@ func heatLevel(count int, q [3]int) int {
 // layoutActivity places days by date: the column is the week relative to the
 // newest day's week (the last column), the row is the weekday. Days older than
 // 53 weeks are dropped so the grid never overflows. Empty input yields a full
-// all-L0 grid with no month labels and no peak.
+// all-L0 grid with no month labels, no peak, and no today marker.
 func layoutActivity(days []github.Day) activityGrid {
 	var g activityGrid
 	if len(days) == 0 {
@@ -101,7 +111,13 @@ func layoutActivity(days []github.Day) activityGrid {
 		return g
 	}
 
-	lastWeek := weekStart(days[len(days)-1].Date)
+	last := days[len(days)-1]
+	g.hasToday = true
+	g.todayCol = heatCols - 1
+	g.todayRow = int(last.Date.Weekday())
+	g.todayCount = last.Count
+
+	lastWeek := weekStart(last.Date)
 	type placed struct {
 		col, row int
 		day      github.Day
@@ -144,8 +160,9 @@ func layoutActivity(days []github.Day) activityGrid {
 	return g
 }
 
-// Activity renders assets/activity.svg: a 53-week contribution heatmap with
-// weekday and month labels, an accent peak day, total and legend.
+// Activity renders assets/activity.svg: a 53-week dot-matrix contribution
+// heatmap inside the cosmic frame with weekday and month labels, ember peak
+// day, blinking ice today marker, total and legend.
 func Activity(s *github.GitHubStats) string {
 	var days []github.Day
 	if s != nil {
@@ -154,18 +171,22 @@ func Activity(s *github.GitHubStats) string {
 	g := layoutActivity(days)
 
 	var body strings.Builder
-	body.WriteString(sectionLabel(panelPad, heatLabelY, "04", "ACTIVITY — LAST 52 WEEKS") + "\n")
-	body.WriteString(svgText(panelWidth-panelPad, heatLabelY, tokMute, styleLabel.anchored("end"),
-		formatInt(g.total)+" CONTRIBUTIONS") + "\n")
+	body.WriteString(cosmicOpen(heatHeight, "contribution activity"))
+	body.WriteString(card(cosmicPad, cosmicPad, cosmicWidth-2*cosmicPad, heatHeight-2*cosmicPad))
+	body.WriteString(clabel(44, 50, "ACTIVITY · LAST 52 WEEKS", "") + "\n")
+	body.WriteString(clabel(cosmicWidth-44, 50, formatInt(g.total)+" CONTRIBUTIONS", "end") + "\n")
 
 	for _, m := range g.months {
-		body.WriteString(svgText(heatGridX+m.col*heatStep, heatMonthY, tokMute, styleLabel, m.name) + "\n")
+		if m.col >= heatMaxMonthCol {
+			continue
+		}
+		body.WriteString(ctext(heatGridX+float64(m.col)*heatPitch, heatMonthY, cMute, heatAxisStyle, m.name) + "\n")
 	}
 	for _, r := range []struct {
 		row  int
 		name string
 	}{{1, "MON"}, {3, "WED"}, {5, "FRI"}} {
-		body.WriteString(svgText(panelPad, heatGridY+r.row*heatStep+heatCell-1, tokMute, styleLabel, r.name) + "\n")
+		body.WriteString(ctext(44, heatGridY+float64(r.row)*heatPitch+heatPitch/2+3, cMute, heatAxisStyle, r.name) + "\n")
 	}
 
 	for c := 0; c < heatCols; c++ {
@@ -173,32 +194,44 @@ func Activity(s *github.GitHubStats) string {
 			if !g.filled[c][r] {
 				continue
 			}
-			tok := heatRamp[g.level[c][r]]
-			if g.hasPeak && c == g.peakCol && r == g.peakRow {
-				tok = tokAcc
+			cx := heatGridX + float64(c)*heatPitch + heatPitch/2
+			cy := heatGridY + float64(r)*heatPitch + heatPitch/2
+			delay := 200 + c*18 + r*4
+			switch {
+			case g.hasPeak && c == g.peakCol && r == g.peakRow:
+				body.WriteString(glowWrap(dotCircle(cx, cy, heatDotR, cEmber, "lit", delay)) + "\n")
+			case g.hasToday && c == g.todayCol && r == g.todayRow:
+				if g.todayCount > 0 {
+					body.WriteString(glowWrap(dotCircle(cx, cy, heatDotR, cAcc, "blink", 0)) + "\n")
+				} else {
+					fmt.Fprintf(&body, `<circle cx="%s" cy="%s" r="%s" fill="none" stroke-width="1.2" %s/>`+"\n",
+						fnum(cx), fnum(cy), fnum(heatRingR), cAcc.strokeAttr("blink"))
+				}
+			case g.level[c][r] == 0:
+				body.WriteString(dotCircle(cx, cy, heatDotR, cDim, "", 0) + "\n")
+			default:
+				body.WriteString(dotCircle(cx, cy, heatDotR, cosmicHeatRamp[g.level[c][r]], "lit", delay) + "\n")
 			}
-			body.WriteString(fillRect(heatGridX+c*heatStep, heatGridY+r*heatStep, heatCell, heatCell, tok) + "\n")
 		}
 	}
 
-	footY := heatGridY + heatRows*heatStep - heatGap + heatFootGap
 	if g.hasPeak {
-		body.WriteString(svgText(panelPad, footY, tokMute, styleLabel,
-			fmt.Sprintf("PEAK %s · %d", g.peak.Date.Format("2006-01-02"), g.peak.Count)) + "\n")
+		body.WriteString(glowWrap(dotCircle(48, heatFootY-4, 3.5, cEmber, "", 0)) + "\n")
+		body.WriteString(clabel(58, heatFootY,
+			fmt.Sprintf("PEAK %s · %d", g.peak.Date.Format("2006-01-02"), g.peak.Count), "") + "\n")
 	}
 
-	// Legend, built right to left: MORE, five ramp squares, LESS.
-	right := panelWidth - panelPad
-	body.WriteString(svgText(right, footY, tokMute, styleLabel.anchored("end"), "MORE") + "\n")
-	sqEnd := right - int(textWidth("MORE", styleLabel)+0.5) - heatLegendGap
-	sqStart := sqEnd - (len(heatRamp)*heatCell + (len(heatRamp)-1)*heatGap)
-	for i, tok := range heatRamp {
-		body.WriteString(fillRect(sqStart+i*heatStep, footY-heatCell+1, heatCell, heatCell, tok) + "\n")
+	// Legend, built right to left: MORE, five ramp dots, LESS.
+	lx := float64(cosmicWidth - 44 - 30)
+	body.WriteString(clabel(lx, heatFootY, "MORE", "") + "\n")
+	for i := 0; i < len(cosmicHeatRamp); i++ {
+		tok := cosmicHeatRamp[len(cosmicHeatRamp)-1-i]
+		body.WriteString(dotCircle(lx-10-float64(i)*heatLegendStep, heatFootY-4, heatLegendDotR, tok, "", 0) + "\n")
 	}
-	body.WriteString(svgText(sqStart-heatLegendGap, footY, tokMute, styleLabel.anchored("end"), "LESS") + "\n")
+	body.WriteString(clabel(lx-10-4*heatLegendStep-10, heatFootY, "LESS", "end") + "\n")
 
-	height := footY + panelPad
-	return panelOpen(height, "contribution activity") + body.String() + panelClose()
+	body.WriteString(cosmicClose(heatHeight))
+	return body.String()
 }
 
 // WriteActivity renders the heatmap and writes it atomically to path.

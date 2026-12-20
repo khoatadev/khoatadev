@@ -35,7 +35,7 @@ jobs:
           go vet ./...
           go test -race ./...
 
-      - name: Generate header, sheet, activity and README
+      - name: Generate dashboard, activity and README
         env:
           PROFILE_TOKEN: ${{ secrets.PROFILE_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

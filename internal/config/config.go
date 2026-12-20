@@ -23,7 +23,7 @@ type Spec struct {
 	Value string `json:"value"`
 }
 
-// Header configures assets/header.svg.
+// Header configures the header row of assets/dashboard.svg.
 type Header struct {
 	Name     string `json:"name"`
 	Role     string `json:"role"`

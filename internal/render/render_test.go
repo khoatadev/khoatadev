@@ -74,68 +74,7 @@ func TestTruncate(t *testing.T) {
 }
 
 func forbiddenMarkup() []string {
-	return []string{"<script", "http://fonts", "https://fonts", "<image", "@import", "@font-face", "scanline", "#33ff33", "#0b0f0c", "#ffb000", "#1f9d55"}
-}
-
-func TestStyleBlockHasPaletteAndLightMedia(t *testing.T) {
-	style := styleBlock()
-	for _, want := range []string{"@media (prefers-color-scheme: light)"} {
-		if !strings.Contains(style, want) {
-			t.Errorf("style block missing %q", want)
-		}
-	}
-	for _, tok := range paletteTokens {
-		if !strings.Contains(style, "."+tok.class+"{fill:"+tok.dark+"}") {
-			t.Errorf("style block missing dark %s %s", tok.class, tok.dark)
-		}
-		if !strings.Contains(style, "."+tok.class+"{fill:"+tok.light+"}") {
-			t.Errorf("style block missing light %s %s", tok.class, tok.light)
-		}
-	}
-	if !strings.Contains(style, ".rule-line{stroke:#2a2a2a}") || !strings.Contains(style, ".rule-line{stroke:#d4d1ca}") {
-		t.Errorf("style block missing rule stroke classes: %s", style)
-	}
-	assertValidXML(t, []byte("<root>"+style+"</root>"))
-}
-
-func TestPanelFrame(t *testing.T) {
-	svg := panelOpen(120, "t") + panelClose()
-	assertValidXML(t, []byte(svg))
-	for _, want := range []string{`width="840"`, `height="120"`, `viewBox="0 0 840 120"`, `class="rule-line"`, `fill="#0d0d0d"`} {
-		if !strings.Contains(svg, want) {
-			t.Errorf("panel missing %q", want)
-		}
-	}
-	if strings.Contains(svg, "rx=") {
-		t.Error("panel corners must be square (no rx)")
-	}
-}
-
-func TestSvgTextAttributes(t *testing.T) {
-	got := svgText(10, 20, tokAcc, textStyle{size: 11, weight: 700, spacing: 1.5, anchor: "end"}, `a<&>"`)
-	for _, want := range []string{`class="acc"`, `fill="#ff5f1f"`, `font-size="11"`, `font-weight="700"`, `letter-spacing="1.5"`, `text-anchor="end"`, "a&lt;&amp;&gt;&quot;"} {
-		if !strings.Contains(got, want) {
-			t.Errorf("svgText missing %q in %s", want, got)
-		}
-	}
-	plain := svgText(0, 0, tokFG, styleBody, "x")
-	for _, bad := range []string{"font-weight", "letter-spacing", "text-anchor"} {
-		if strings.Contains(plain, bad) {
-			t.Errorf("plain text should not carry %q: %s", bad, plain)
-		}
-	}
-}
-
-func TestAdvanceHelpers(t *testing.T) {
-	if got := textWidth("abcd", styleBody); got != 4*0.6*14 {
-		t.Errorf("textWidth = %v", got)
-	}
-	if got := fitRunes(textWidth("abcd", styleLabel), styleLabel); got < 3 || got > 4 {
-		t.Errorf("fitRunes = %d", got)
-	}
-	if fitRunes(-5, styleBody) != 0 {
-		t.Error("fitRunes must clamp negative widths to 0")
-	}
+	return []string{"<script", "<foreignObject", "<animate", "http://fonts", "https://fonts", "<image", "@import", "@font-face", "scanline", "#33ff33", "#0b0f0c", "#ffb000", "#1f9d55"}
 }
 
 func svgHeight(t *testing.T, svg string) int {
@@ -259,6 +198,12 @@ func TestGeneratedAssetsValid(t *testing.T) {
 			continue
 		}
 		assertValidXML(t, data)
+		svg := string(data)
+		for _, want := range []string{"@media (prefers-color-scheme: light)", "@media (prefers-reduced-motion: reduce)"} {
+			if !strings.Contains(svg, want) {
+				t.Errorf("assets/%s missing %q", name, want)
+			}
+		}
 	}
 }
 
@@ -372,57 +317,170 @@ func TestLayoutMonthLabels(t *testing.T) {
 
 func TestActivityValidXMLAndContent(t *testing.T) {
 	stats := github.OfflineFixture()
+	if n := stats.Days[len(stats.Days)-1].Count; n != 0 {
+		t.Fatalf("fixture sanity: today count = %d, want 0", n)
+	}
 	svg := Activity(stats)
 	assertValidXML(t, []byte(svg))
 	g := layoutActivity(stats.Days)
+	peakDot := fmt.Sprintf(`<g filter="url(#glow)"><circle cx="%s" cy="%s" r="4.6" class="ember lit"`,
+		fnum(heatGridX+float64(g.peakCol)*heatPitch+heatPitch/2),
+		fnum(heatGridY+float64(g.peakRow)*heatPitch+heatPitch/2))
+	todayRing := fmt.Sprintf(`<circle cx="%s" cy="%s" r="4" fill="none" stroke-width="1.2" class="acc-s blink" stroke="%s"/>`,
+		fnum(heatGridX+float64(g.todayCol)*heatPitch+heatPitch/2),
+		fnum(heatGridY+float64(g.todayRow)*heatPitch+heatPitch/2),
+		cAcc.dark)
 	for _, want := range []string{
-		`width="840"`, "04", "ACTIVITY \u2014 LAST 52 WEEKS", formatInt(g.total) + " CONTRIBUTIONS",
+		`width="840" height="256" viewBox="0 0 840 256"`, "<title>contribution activity</title>",
+		"@media (prefers-color-scheme: light)", "@media (prefers-reduced-motion: reduce)",
+		`<clipPath id="frame">`, `fill="url(#grid)"`,
+		`<rect x="24" y="24" width="792" height="208" rx="20"`,
+		">ACTIVITY · LAST 52 WEEKS<", ">" + formatInt(g.total) + " CONTRIBUTIONS<",
 		">MON<", ">WED<", ">FRI<", ">LESS<", ">MORE<",
-		fmt.Sprintf("PEAK %s \u00b7 %d", g.peak.Date.Format("2006-01-02"), g.peak.Count),
-		`text-anchor="end"`, "@media (prefers-color-scheme: light)",
-		"#1a1a1a", "#e4e1da", "#111111", ".l0{fill:", ".l4{fill:",
+		`<g filter="url(#glow)"><circle cx="48" cy="210" r="3.5" class="ember"`,
+		fmt.Sprintf("PEAK %s · %d", g.peak.Date.Format("2006-01-02"), g.peak.Count),
+		`text-anchor="end"`,
+		peakDot,
+		todayRing,
 	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("activity missing %q", want)
 		}
 	}
-	// Exactly one accent cell, sized as a grid cell; all other cells use the ramp.
-	if got := strings.Count(svg, fmt.Sprintf(`width="11" height="11" fill="%s"`, tokAcc.dark)); got != 1 {
-		t.Errorf("want exactly one accent peak cell, got %d", got)
+	if got := strings.Count(svg, `r="4.6" class="ember lit"`); got != 1 {
+		t.Errorf("want exactly one ember peak dot, got %d", got)
 	}
-	for _, bad := range append(forbiddenMarkup(), "rx=", "private") {
+	// Columns >= 51 must be omitted from rendered month labels.
+	// Ending on Sunday 2026-02-01 puts FEB 2026 at col 52 in g.months, skipped in SVG.
+	febDays := daysFrom(t, "2026-02-01", 1)
+	if febG := layoutActivity(febDays); len(febG.months) == 0 || febG.months[len(febG.months)-1].col != 52 || febG.months[len(febG.months)-1].name != "FEB" {
+		t.Fatalf("sanity: expected FEB at col 52, got %v", febG.months)
+	}
+	febSVG := Activity(&github.GitHubStats{Days: febDays})
+	for _, col := range []int{51, 52} {
+		if bad := fmt.Sprintf(`<text x="%s" y="%s"`, fnum(heatGridX+float64(col)*heatPitch), fnum(heatMonthY)); strings.Contains(febSVG, bad) {
+			t.Errorf("month label at col %d must be skipped (found %s)", col, bad)
+		}
+	}
+	for _, tok := range cosmicHeatRamp {
+		want := fmt.Sprintf(`r="4.2" class="%s"`, tok.class)
+		if !strings.Contains(svg, want) {
+			t.Errorf("activity legend missing %q", want)
+		}
+	}
+	if len(svg) >= 80*1024 {
+		t.Errorf("activity size %d bytes exceeds 80 KB target", len(svg))
+	}
+	for _, bad := range append(forbiddenMarkup(), "private") {
 		if strings.Contains(svg, bad) {
 			t.Errorf("activity contains forbidden %q", bad)
 		}
 	}
 }
 
+func TestActivityTodayAndPeakPrecedence(t *testing.T) {
+	tests := []struct {
+		name     string
+		counts   []int
+		wantSub  []string
+		forbid   []string
+		wantPeak string
+	}{
+		{
+			name:   "today count positive non-peak",
+			counts: []int{2, 9, 3}, // Sun 2, Mon 9 (peak), Tue 3 (today)
+			wantSub: []string{
+				`r="4.6" class="acc blink"`,
+				`r="4.6" class="ember lit"`,
+			},
+			forbid:   []string{`class="acc-s blink"`},
+			wantPeak: "PEAK 2026-01-05 · 9",
+		},
+		{
+			name:   "today count zero non-peak",
+			counts: []int{2, 9, 0},
+			wantSub: []string{
+				`r="4" fill="none" stroke-width="1.2" class="acc-s blink"`,
+				`r="4.6" class="ember lit"`,
+			},
+			forbid:   []string{`class="acc blink"`},
+			wantPeak: "PEAK 2026-01-05 · 9",
+		},
+		{
+			name:   "today ties peak wins over today",
+			counts: []int{9, 2, 9},
+			wantSub: []string{
+				`r="4.6" class="ember lit"`,
+			},
+			forbid:   []string{`class="acc blink"`, `class="acc-s blink"`},
+			wantPeak: "PEAK 2026-01-06 · 9",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			svg := Activity(&github.GitHubStats{Days: daysFrom(t, "2026-01-04", tt.counts...)})
+			assertValidXML(t, []byte(svg))
+			if !strings.Contains(svg, tt.wantPeak) {
+				t.Errorf("missing %q", tt.wantPeak)
+			}
+			for _, sub := range tt.wantSub {
+				if !strings.Contains(svg, sub) {
+					t.Errorf("missing %q", sub)
+				}
+			}
+			for _, bad := range tt.forbid {
+				if strings.Contains(svg, bad) {
+					t.Errorf("unexpected %q", bad)
+				}
+			}
+			if !strings.Contains(svg, `<g filter="url(#glow)"><circle`) {
+				t.Error("expected glow wrapper on peak/today dot")
+			}
+		})
+	}
+}
+
 func TestActivityEmptyAndAllZero(t *testing.T) {
 	for name, stats := range map[string]*github.GitHubStats{
-		"nil":      nil,
-		"empty":    {},
-		"all zero": {Days: daysFrom(t, "2026-01-01", 0, 0, 0, 0)},
+		"nil":   nil,
+		"empty": {},
 	} {
 		svg := Activity(stats)
 		assertValidXML(t, []byte(svg))
 		if !strings.Contains(svg, ">0 CONTRIBUTIONS<") {
 			t.Errorf("%s: total must be 0", name)
 		}
-		if strings.Contains(svg, "PEAK") || strings.Contains(svg, "NaN") {
-			t.Errorf("%s: no peak line expected", name)
+		for _, bad := range []string{"PEAK", "NaN", `class="ember`, `class="acc`, `class="acc-s`} {
+			if strings.Contains(svg, bad) {
+				t.Errorf("%s: unexpected %q", name, bad)
+			}
 		}
-		if strings.Contains(svg, fmt.Sprintf(`width="11" height="11" fill="%s"`, tokAcc.dark)) {
-			t.Errorf("%s: no accent cell expected", name)
+		if got := strings.Count(svg, `r="4.6" class="dim"`); got < heatCols*heatRows {
+			t.Errorf("%s: expected full dim grid (%d), got %d", name, heatCols*heatRows, got)
 		}
 	}
-	if got := strings.Count(Activity(nil), `class="l0" `); got < heatCols*heatRows {
-		t.Errorf("empty data should render a full L0 grid, got %d L0 rects", got)
+
+	allZero := Activity(&github.GitHubStats{Days: daysFrom(t, "2026-01-01", 0, 0, 0, 0)})
+	assertValidXML(t, []byte(allZero))
+	if !strings.Contains(allZero, ">0 CONTRIBUTIONS<") {
+		t.Error("all zero: total must be 0")
+	}
+	for _, bad := range []string{"PEAK", "NaN", `class="ember`} {
+		if strings.Contains(allZero, bad) {
+			t.Errorf("all zero: unexpected %q", bad)
+		}
+	}
+	if got := strings.Count(allZero, `r="4.6" class="dim"`); got != 3 {
+		t.Errorf("all zero: expected 3 dim dots, got %d", got)
+	}
+	if got := strings.Count(allZero, `r="4" fill="none" stroke-width="1.2" class="acc-s blink"`); got != 1 {
+		t.Errorf("all zero: expected 1 today ice ring, got %d", got)
 	}
 }
 
 func TestActivityPrivacy(t *testing.T) {
 	svg := strings.ToLower(Activity(github.OfflineFixture()))
-	for _, bad := range []string{"private", "repo"} {
+	for _, bad := range []string{"private", "repo", "github.com/", "https://"} {
 		if strings.Contains(svg, bad) {
 			t.Errorf("activity SVG must not contain %q", bad)
 		}
