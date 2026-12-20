@@ -1,13 +1,13 @@
 # AGENTS.md — khoatadev GitHub Profile README
 
 ## Project Context
-- **Summary**: Classic Hacker CRT GitHub Profile README for `khoatadev` powered by a zero-dependency Go stdlib SVG/Markdown generator and daily GitHub Actions automation (live GraphQL stats + Retro Pixel Contribution Snake).
+- **Summary**: Mono "spec sheet" GitHub Profile README for `khoatadev` (near-black/off-white palette, single signal-orange accent, square corners, light-mode aware) powered by a zero-dependency Go stdlib SVG/Markdown generator and daily GitHub Actions automation (live GraphQL stats + custom activity heatmap).
 - **Source of Truth**:
   - Product & technical specification: `SPEC.md`
   - Sequential implementation plan: `TASKS.md`
 
 ## Tech Stack & Commands
-- **Stack**: Go (`go 1.24` in `go.mod`, stdlib-only), GitHub Actions (`Platane/snk@v3`).
+- **Stack**: Go (`go 1.24` in `go.mod`, stdlib-only), GitHub Actions (`actions/checkout`, `actions/setup-go`).
 - **Install**: `N/A` (zero external Go dependencies).
 - **Dev (offline)**: `go run ./cmd/gen-profile --offline`
 - **Dev (online)**: `GITHUB_TOKEN="$(gh auth token)" go run ./cmd/gen-profile`
@@ -21,10 +21,10 @@
 - **Key directories**:
   - `cmd/gen-profile/`: CLI entrypoint, flags (`--config`, `--out-dir`, `--offline`), wiring, exit codes.
   - `internal/config/`: `profile.config.json` loading and validation.
-  - `internal/github/`: GitHub GraphQL client, `PROFILE_TOKEN` -> `GITHUB_TOKEN` fallback, streak & language aggregation.
-  - `internal/render/`: Self-contained CRT SVG renderers (`banner.svg`, `neofetch.svg`), shared CRT palette/XML helpers, and `README.md` assembly.
-  - `assets/`: Generated SVGs (`banner.svg`, `neofetch.svg`, `snake.svg`).
-  - `.github/workflows/`: Automated daily profile update workflow (`update-profile.yml`).
+  - `internal/github/`: GitHub GraphQL client, `PROFILE_TOKEN` -> `GITHUB_TOKEN` fallback, streak, language and daily contribution (`Days`) aggregation.
+  - `internal/render/`: Self-contained mono spec-sheet SVG renderers (`header.svg`, `sheet.svg`, `activity.svg`), shared theme (palette tokens, light-mode `<style>`, panel frame, text/bar helpers, XML helpers), and `README.md` assembly.
+  - `assets/`: Generated SVGs (`header.svg`, `sheet.svg`, `activity.svg`).
+  - `.github/workflows/`: Automated daily profile update workflow (`update-profile.yml`: test guard, generator, `[skip ci]` commit).
 - **Conventions**:
   - Idiomatic Go (`gofmt` clean, small focused packages, explicit error wrapping with `%w`, table-driven tests with `testing` and `net/http/httptest`).
   - Write generated files atomically (write temp file in same directory + rename) so failures never corrupt existing SVGs or `README.md`.
@@ -41,7 +41,8 @@
 - **Project-Specific Rules**:
   - **Zero External Go Dependencies**: Keep `go.mod` free of third-party modules and keep the `go 1.24` directive for CI compatibility.
   - **GitHub SVG CSP & Valid XML**: Every generated SVG must be self-contained (no `<script>`, no external fonts/stylesheets/images), XML-escape all dynamic text, and validate cleanly with `encoding/xml`.
-  - **Privacy & Secret Hygiene**: Never log `PROFILE_TOKEN`/`GITHUB_TOKEN` and never emit private repository names or URLs into generated SVGs, `README.md`, or stdout/stderr.
+  - **Mono Spec-Sheet Design**: Palette, type scale, 840px panel width and heatmap ramp come only from `theme.go` tokens (near-black/off-white + single `#ff5f1f` accent); no glow, gradients, rounded corners, scanlines or ASCII art. Every SVG carries a `@media (prefers-color-scheme: light)` block.
+  - **Privacy & Secret Hygiene**: Never log `PROFILE_TOKEN`/`GITHUB_TOKEN` and never emit private repository names or URLs into generated SVGs (the heatmap carries only date + count), `README.md`, or stdout/stderr.
   - **CI Loop Protection**: Automated commits must include `[skip ci]`, and `.github/workflows/update-profile.yml` must not trigger on pushes touching only `assets/**` or `README.md`.
 
 ## Session Execution Protocol

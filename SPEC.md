@@ -1,126 +1,119 @@
 # SPEC — GitHub Profile README (`khoatadev`)
 
 ## 1. Tổng quan & Mục tiêu (Problem & Goals)
-- **Bối cảnh / Vấn đề**: Tài khoản GitHub `khoatadev` hiện chưa có repo profile `khoatadev/khoatadev`. Các giải pháp widget bên thứ 3 (như `github-readme-stats.vercel.app`) thường xuyên lỗi rate-limit/downtime, còn ASCII text dán thẳng vào Markdown dễ bị vỡ dòng trên mobile và thiếu bảng màu terminal đồng nhất.
+- **Bối cảnh / Vấn đề**: Các giải pháp widget bên thứ 3 (như `github-readme-stats.vercel.app`) thường xuyên lỗi rate-limit/downtime, còn ASCII text dán thẳng vào Markdown dễ vỡ dòng trên mobile. Giao diện terminal xanh phosphor trước đây quá giống template "AI-generated".
 - **Mục tiêu cốt lõi**:
-  - Xây dựng GitHub Profile README đậm chất **Classic Hacker CRT** (nền đen `#0b0f0c`, xanh phosphor `#33ff33`, điểm nhấn amber `#ffb000`, hiệu ứng scanlines nhẹ) bằng tiếng Anh, hiển thị sắc nét trên cả desktop lẫn mobile (và vẫn nổi bật khi người xem dùng GitHub Light mode).
-  - Tự động hóa hoàn toàn việc kéo GitHub Stats + vẽ SVG + cập nhật Retro Pixel Contribution Snake hàng ngày qua GitHub Actions, không phụ thuộc dịch vụ thống kê bên thứ 3.
-  - Quản lý nội dung cá nhân (specs, MOTD/Quote, ASCII art) tập trung trong 1 file config duy nhất để dễ dàng chỉnh sửa mà không cần đụng code.
+  - Xây dựng GitHub Profile README theo phong cách **"spec sheet" công nghiệp**: nền gần đen `#0d0d0d` + trắng ngà ấm `#e8e6e1`, MỘT màu nhấn cam `#ff5f1f`, góc vuông, đường kẻ mảnh, số liệu lớn, không glow/scanlines/ASCII art. Mỗi SVG tự chuyển sang giao diện paper/ink khi người xem dùng GitHub Light mode.
+  - Tự động hóa hoàn toàn việc kéo GitHub Stats + vẽ SVG (kể cả activity heatmap) hàng ngày qua GitHub Actions, không phụ thuộc dịch vụ thống kê bên thứ 3.
+  - Quản lý nội dung cá nhân (header, specs) tập trung trong 1 file config duy nhất để chỉnh sửa mà không cần đụng code.
 
 ## 2. Phạm vi & Giới hạn (Scope & Non-goals)
-### In-scope (MVP)
-- **ASCII FIGlet Banner & Static MOTD/Quote** (`assets/banner.svg`): Chữ lớn `"khoatadev"` kiểu FIGlet kèm câu quote/MOTD tĩnh cấu hình được trong `profile.config.json`, render trên nền CRT.
-- **Neofetch / Fastfetch CRT Card** (`assets/neofetch.svg`): Khung terminal CRT gồm ASCII art bên trái + thông tin cá nhân/môi trường (`OS`, `Shell`, `Editor`, `Location`, `Bio`, `Stack`, ...) + **Live GitHub Stats** (Total Commits, Stars, Repos, Followers, Streak) + **Mini Terminal Bar Chart** cho Top Languages bên phải.
-- **Retro Pixel Contribution Snake** (`assets/snake.svg`): Rắn pixel ăn ô contribution tự động sinh qua GitHub Actions (`Platane/snk`) tùy biến bảng màu CRT phosphor green & amber.
-- **Go CLI Generator (stdlib-only)**: Đọc `profile.config.json`, gọi GitHub GraphQL API (hỗ trợ `PROFILE_TOKEN` để gộp đóng góp private và tự fallback sang `GITHUB_TOKEN` zero-config cho public), render SVG và lắp ghép `README.md`.
-- **GitHub Actions Daily Automation**: Workflow chạy tự động hàng ngày (cron), hỗ trợ chạy tay (`workflow_dispatch`), chỉ commit khi file output thực sự thay đổi và chống vòng lặp commit vô hạn.
+### In-scope
+- **Header** (`assets/header.svg`): tên dạng typography cỡ lớn, thanh nhấn cam 48x4, role, tagline, `<LOCATION> / <YYYY>` và `UPDATED <YYYY-MM-DD>` căn phải.
+- **Spec Sheet** (`assets/sheet.svg`): cột specs key/value (`01 SPEC`), lưới 3x2 số liệu lớn (`02 STATS`: COMMITS, STARS, REPOS, FOLLOWERS, STREAK, LONGEST), thanh ngôn ngữ dạng `<rect>` (`03 LANGUAGES`).
+- **Activity Heatmap** (`assets/activity.svg`): heatmap 53 tuần x 7 ngày render bằng Go từ contribution calendar đã fetch (không đổi GraphQL query), thang xám + ngày cao điểm màu cam, nhãn tháng/thứ, tổng contribution, chú giải (`04 ACTIVITY`).
+- **Go CLI Generator (stdlib-only)**: đọc `profile.config.json`, gọi GitHub GraphQL API (`PROFILE_TOKEN` để gộp đóng góp private, tự fallback `GITHUB_TOKEN`), render SVG và lắp ghép `README.md` căn trái với 3 panel cùng độ rộng.
+- **GitHub Actions Daily Automation**: cron hàng ngày + `workflow_dispatch`, chỉ commit khi output đổi, chống vòng lặp commit.
 
-### Non-goals (Ngoài phạm vi)
-- Không dùng các service stats động bên thứ 3 (`github-readme-stats`, `readme-typing-svg`, v.v.).
-- Không làm mục Featured Projects showcase, Codeforces rating stats, hay footer Contact/Man-page riêng.
-- Không làm 2 bản theme Light/Dark riêng biệt (chỉ 1 phong cách Classic Hacker CRT Dark-first).
-- Không làm cơ chế xoay vòng quote ngẫu nhiên mỗi ngày (MOTD/Quote tĩnh chỉnh qua config).
-- Không dùng thư viện Go bên thứ 3 (thuần Go standard library).
+### Non-goals
+- Không dùng service stats động bên thứ 3, không dùng Action bên thứ 3 để vẽ contribution graph.
+- Không font/ảnh/script ngoài, không animation (CSP của GitHub `camo`).
+- Không có 2 bộ asset Light/Dark riêng: mỗi SVG tự thích ứng bằng `prefers-color-scheme`.
+- Không Featured Projects, socials, quote ngẫu nhiên, ASCII art.
+- Không dùng thư viện Go bên thứ 3.
 
-## 3. Luồng người dùng & Tính năng cốt lõi (User Flows & Core Features)
-### Luồng dọc theo thứ tự ưu tiên (Prioritized Vertical Flows)
-1. **Flow 1 (Walking Skeleton — Config, CRT ASCII Banner & README Assembly)**: Đọc `profile.config.json` -> render `assets/banner.svg` (FIGlet `"khoatadev"` + static MOTD trong khung CRT có scanlines) -> sinh `README.md` nhúng banner và các placeholder chuẩn -> chạy offline qua `go run ./cmd/gen-profile --offline` và mở kiểm tra trực quan SVG/Markdown.
-2. **Flow 2 (Neofetch CRT Card, Live GitHub GraphQL Stats & Mini Language Bar Chart)**: Gọi GitHub GraphQL API bằng `PROFILE_TOKEN` (hoặc fallback `GITHUB_TOKEN`, hoặc fixture khi `--offline`) -> tổng hợp commits, stars, repos, followers, current/longest streak, top languages (tuyệt đối không lộ tên repo private) -> render đầy đủ `assets/neofetch.svg` (ASCII art bên trái + specs, live stats & mini terminal bar chart `[████████░░] 42.1%` bên phải) -> cập nhật `README.md`.
-3. **Flow 3 (Retro Pixel Contribution Snake & GitHub Actions Automation)**: Cấu hình `.github/workflows/update-profile.yml` chạy `Platane/snk` với bảng màu CRT (sinh `assets/snake.svg`) + chạy Go generator + auto-commit có điều kiện (chỉ commit khi `git diff` thay đổi, gắn `[skip ci]`) -> nhúng `assets/snake.svg` vào `README.md` kèm ảnh fallback cục bộ hợp lệ trước lần chạy Actions đầu tiên.
+## 3. Luồng người dùng & Tính năng cốt lõi
+1. **Flow 1 (Theme + Header)**: config `header` -> `render.Header` -> `assets/header.svg` -> README nhúng đầu tiên.
+2. **Flow 2 (Spec Sheet)**: config `specs` + `GitHubStats` -> `render.Sheet` -> `assets/sheet.svg` -> README nhúng thứ hai.
+3. **Flow 3 (Activity Heatmap)**: GraphQL calendar -> `GitHubStats.Days` -> `render.Activity` -> `assets/activity.svg` -> README nhúng thứ ba; workflow chạy test guard + generator + auto-commit `[skip ci]`.
 
 ### Chi tiết tính năng
-- **Config-driven Content (Flow 1 & 2)**: File `profile.config.json` lưu `username`, `banner` (FIGlet lines + static `motd`), `neofetch` (ASCII art lines + key-value profile fields như `os`, `shell`, `editor`, `location`, `role`, `stack`), và `stats` (số lượng top languages tối đa, danh sách ngôn ngữ loại trừ nếu muốn).
-- **CRT SVG Rendering Engine (Flow 1 & 2)**: Sinh SVG tự chứa (self-contained, không tải font ngoài để tương thích chặt với CSP của GitHub `camo`), dùng stack font monospace chuẩn (`'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Consolas, monospace`), nền `#0b0f0c`, viền `#1f9d55`, chữ chính `#33ff33`, nhấn `#ffb000`, kèm `<pattern>` scanlines nhẹ và escape XML an toàn.
-- **Privacy-Safe GitHub Stats Aggregator (Flow 2)**: Dùng GitHub GraphQL API (`viewer` hoặc `user(login: ...)`). Khi có `PROFILE_TOKEN`, gộp đóng góp và byte ngôn ngữ của cả repo private nhưng chỉ xuất số liệu tổng hợp (tuyệt đối không ghi tên/URL repo private vào SVG hay log). Khi chỉ có `GITHUB_TOKEN`, tự động chỉ lấy dữ liệu public mà không báo lỗi.
-- **Retro Pixel Snake & Daily Sync (Flow 3)**: Workflow chạy `cron: "0 0 * * *"` (00:00 UTC mỗi ngày) + `workflow_dispatch`. `Platane/snk@v3` xuất `assets/snake.svg` với `color_snake=#ffb000` và `color_dots=#0f1912,#0e4429,#006d32,#26a641,#33ff33`.
+- **Theme**: token palette dùng CSS class (`bg`, `rule`, `fg`, `mute`, `acc`, heatmap `l0`..`l4`); giá trị dark là mặc định và cũng là presentation attribute fallback, giá trị light nằm trong `@media (prefers-color-scheme: light)`.
+
+  | token | dark | light |
+  |---|---|---|
+  | `bg` | `#0d0d0d` | `#f2f0eb` |
+  | `rule` | `#2a2a2a` | `#d4d1ca` |
+  | `fg` | `#e8e6e1` | `#111111` |
+  | `mute` | `#6b6b6b` | `#75716a` |
+  | `acc` | `#ff5f1f` | `#ff5f1f` |
+
+  Heatmap ramp L0..L4 dark: `#1a1a1a #3a3a3a #6b6b6b #a8a6a1 #e8e6e1`; light: `#e4e1da #c4c0b8 #8f8b84 #55524d #111111`. Màu nhấn không dùng cho chữ nhỏ.
+- **Frame & Type**: panel cố định `840px`, góc vuông, viền 1px `rule`, padding 32; font stack mono (`'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Consolas, monospace`), thang cỡ chữ display 44 / numeral 28 / body 14 / label 11.
+- **Privacy-Safe GitHub Stats Aggregator**: chỉ xuất số liệu tổng hợp; `GitHubStats.Days` chỉ chứa ngày + số đóng góp, không có dữ liệu cấp repo; tuyệt đối không ghi tên/URL repo private vào SVG hay log.
+- **Heatmap**: cột = tuần (bắt đầu Chủ nhật, như GitHub), hàng = thứ trong tuần, cell 11 gap 3; mức L0 cho ngày 0, L1..L4 theo tứ phân vị của các ngày khác 0; ngày cao nhất (ngày gần nhất nếu hòa) tô `acc`; dữ liệu rỗng hoặc toàn 0 -> toàn L0, không có dòng PEAK, tổng `0`.
 
 ## 4. Tech Stack & Architecture (Concise English Contracts)
 ### Stack & Dependencies
-- **Runtime / Language**: Go (`go 1.24` in `go.mod` for broad GitHub Actions `setup-go` compatibility; runs on local Go 1.27+).
-- **Framework / Libraries**: Go standard library only (`net/http`, `encoding/json`, `text/template` with explicit XML escaping or `html/template`, `flag`, `os`, `time`, `testing`). Zero external Go modules.
-- **CI / Automation**: GitHub Actions (`actions/checkout@v4`, `actions/setup-go@v5`, `Platane/snk@v3`).
-- **Tooling (Test / Lint / Build)**: `gofmt`, `go vet ./...`, `go test -race ./...`, `go build ./...`.
+- **Runtime / Language**: Go (`go 1.24` in `go.mod`), standard library only. Zero external Go modules.
+- **CI / Automation**: GitHub Actions (`actions/checkout@v4`, `actions/setup-go@v5`).
+- **Tooling**: `gofmt`, `go vet ./...`, `go test -race ./...`, `go build ./...`.
 
 ### Folder Structure
 ```text
 khoatadev/
-├── cmd/
-│   └── gen-profile/
-│       └── main.go              # CLI entrypoint (flags, wiring, exit codes)
+├── cmd/gen-profile/main.go      # CLI entrypoint (flags, wiring, exit codes)
 ├── internal/
-│   ├── config/
-│   │   ├── config.go            # Load & validate profile.config.json
-│   │   └── config_test.go
-│   ├── github/
-│   │   ├── client.go            # GraphQL client, token fallback, stats/streak/language aggregation
-│   │   └── client_test.go       # Unit tests with httptest mock GraphQL payloads
-│   ├── render/
-│   │   ├── crt.go               # Shared CRT palette, XML escaping, bar chart & layout helpers
-│   │   ├── banner.go            # Render assets/banner.svg (FIGlet + static MOTD)
-│   │   ├── neofetch.go          # Render assets/neofetch.svg (ASCII + specs + stats + lang bars)
-│   │   ├── readme.go            # Render README.md from deterministic template
-│   │   └── render_test.go       # SVG XML well-formedness & golden/content assertions
-├── assets/
-│   ├── banner.svg               # Generated CRT FIGlet banner + MOTD
-│   ├── neofetch.svg             # Generated CRT Neofetch card + live stats + bar chart
-│   └── snake.svg                # Generated by Platane/snk in GitHub Actions (placeholder initially)
-├── .github/
-│   └── workflows/
-│       └── update-profile.yml   # Daily cron + workflow_dispatch + snake + Go gen + idempotent commit
-├── profile.config.json          # User-editable profile metadata, ASCII art, static MOTD
-├── README.md                    # Generated GitHub profile README
-├── go.mod
-├── SPEC.md
-├── AGENTS.md
-└── TASKS.md
+│   ├── config/                  # Load & validate profile.config.json
+│   ├── github/                  # GraphQL client, token fallback, stats/streak/language/Days aggregation
+│   └── render/
+│       ├── theme.go             # Palette tokens, light-mode <style>, panel frame, text/bar/XML/atomic-write helpers
+│       ├── header.go            # assets/header.svg
+│       ├── sheet.go             # assets/sheet.svg
+│       ├── activity.go          # assets/activity.svg (heatmap)
+│       ├── readme.go            # README.md assembly
+│       └── render_test.go
+├── assets/                      # Generated header.svg, sheet.svg, activity.svg
+├── .github/workflows/update-profile.yml
+├── profile.config.json
+├── README.md                    # Generated
+└── go.mod
 ```
 
 ### Key Architectural Decisions (ADRs)
-- **ADR-1 (Go stdlib-only generator)**: Chose Go standard library over Python/Node with third-party packages because it gives strict static typing, zero dependency drift, instant single-binary compilation in CI, and matches the repo owner's systems/CLI stack.
-- **ADR-2 (Self-contained CRT SVGs over raw Markdown ASCII)**: Chose generated SVGs over raw Markdown code blocks because GitHub wraps wide ASCII on mobile screens and strips custom colors/CSS from Markdown; self-contained SVGs preserve crisp monospace alignment, CRT scanlines, and phosphor/amber colors everywhere (including GitHub Light mode).
-- **ADR-3 (Dual-token fallback `PROFILE_TOKEN` -> `GITHUB_TOKEN`)**: Chose optional PAT override over mandatory PAT so the workflow runs zero-config out of the box with public stats, while seamlessly upgrading to include private contributions if the owner adds `PROFILE_TOKEN` to repository secrets.
-- **ADR-4 (`go 1.24` directive in `go.mod`)**: Chose `go 1.24` instead of bleeding-edge local toolchain version (`1.27`) so `actions/setup-go` on `ubuntu-latest` always resolves a supported stable toolchain cleanly.
-- **ADR-5 (`Platane/snk@v3` for contribution snake + custom Go SVG for Neofetch/Banner)**: Chose `Platane/snk` for the animated contribution snake (battle-tested SVG animation with custom CRT color query options) while keeping banner/neofetch/language bars 100% custom Go-generated for total visual control.
+- **ADR-1 (Go stdlib-only generator)**: strict static typing, zero dependency drift, single-binary build in CI.
+- **ADR-2 (Self-contained SVG panels over raw Markdown)**: SVGs keep alignment, palette and typography everywhere, including GitHub mobile and Light mode.
+- **ADR-3 (Dual-token fallback `PROFILE_TOKEN` -> `GITHUB_TOKEN`)**: zero-config public stats, optional upgrade to private contributions.
+- **ADR-4 (`go 1.24` directive)**: keeps `actions/setup-go` resolving a stable toolchain.
+- **ADR-5 (Custom Go heatmap over a third-party contribution-graph Action)**: reuses the calendar data already fetched (no query change), removes a third-party Action, matches the palette exactly, static output. Trade-off: no animation (intended).
+- **ADR-6 (In-SVG `prefers-color-scheme`)**: one file per panel; elements also carry dark presentation attributes so renderers that ignore `<style>` still show the dark version.
+- **ADR-7 (Geometric `<rect>` bars)**: crisper and font-independent compared to block characters.
 
 ### Data Model / Schema
 - `ProfileConfig` (`profile.config.json`):
-  - `username: string` (required, default `"khoatadev"`)
-  - `banner: { asciiLines: []string (non-empty), motd: string, prompt: string }`
-  - `neofetch: { title: string, asciiLines: []string (non-empty), fields: []{ key: string, value: string } }`
-  - `stats: { topLanguagesLimit: int (default 5, 1..8), excludeLanguages: []string }`
+  - `username: string` (default `"khoatadev"`)
+  - `header: { name: string (default upper(username)), role: string, location: string, tagline: string }`
+  - `specs: []{ key: string (non-empty), value: string }` (max 8)
+  - `stats: { topLanguagesLimit: int (1..8, default 5), excludeLanguages: []string }`
 - `GitHubStats` (runtime struct):
-  - `TotalCommits: int`, `TotalStars: int`, `TotalRepos: int`, `Followers: int`
-  - `CurrentStreak: int`, `LongestStreak: int`, `ActiveDays: int`
-  - `TopLanguages: []{ Name: string, Bytes: int64, Percent: float64 }`
+  - `TotalCommits`, `TotalStars`, `TotalRepos`, `Followers`, `CurrentStreak`, `LongestStreak`, `ActiveDays: int`
+  - `TopLanguages: []{ Name, Bytes, Percent }`
+  - `Days: []{ Date (UTC midnight), Count }` ordered oldest to newest
   - `IncludesPrivate: bool`, `FetchedAt: time.Time`
+- `OfflineFixture` returns 371 deterministic days ending `FetchedAt` (formula-based, no randomness, zero days and one clear peak).
 
 ### Interfaces / API / CLI Contracts
-- **CLI (`gen-profile`)**:
-  - Command: `go run ./cmd/gen-profile [--config profile.config.json] [--out-dir .] [--offline]`
-  - Env vars: `PROFILE_TOKEN` (optional, highest priority), `GITHUB_TOKEN` (fallback), `GITHUB_USERNAME` (optional override of `config.username`).
-  - Output: Writes `assets/banner.svg`, `assets/neofetch.svg`, and `README.md` atomically; prints concise execution summary to stdout (never prints tokens or private repo names).
-  - Exit codes: `0` on success, non-zero with clear stderr message on invalid config, missing token (in online mode), or API/write failure.
-- **GitHub GraphQL Query (`POST https://api.github.com/graphql`)**:
-  - Input: Bearer token (`PROFILE_TOKEN` or `GITHUB_TOKEN`), query fetching `contributionsCollection` (last 365 days contribution calendar + total commit contributions), `repositories` (paginated/first 100 owned non-fork repos for `stargazerCount` and `languages.edges`), and `followers.totalCount`.
-  - Output: Parsed into `GitHubStats` (only aggregated counts & language percentages).
-  - Errors: Non-200 HTTP, GraphQL `errors` array, timeout (15s HTTP client timeout) -> return structured error without clobbering existing generated SVGs.
+- `render.Header(cfg, stats)`, `render.Sheet(cfg, stats)`, `render.Activity(stats)` return SVG strings; `WriteHeader`, `WriteSheet`, `WriteActivity` write them atomically.
+- `render.README(cfg)`: left-aligned, embeds `assets/header.svg`, `assets/sheet.svg`, `assets/activity.svg` in that order.
+- **CLI (`gen-profile`)**: `go run ./cmd/gen-profile [--config profile.config.json] [--out-dir .] [--offline]`; env `PROFILE_TOKEN` (priority), `GITHUB_TOKEN` (fallback), `GITHUB_USERNAME` (override). Writes the three SVGs and `README.md`, printing one `generated <path>` line each (never tokens or private repo names). Exit `0` on success, non-zero with a clear stderr message on invalid config, missing token (online) or API/write failure.
+- **GitHub GraphQL Query (`POST https://api.github.com/graphql`)**: `contributionsCollection` (contribution calendar + commit totals), `repositories` (first 100 owned non-fork repos: `stargazerCount`, `languages`), `followers.totalCount`; 15s timeout; errors never clobber existing assets.
 
-## 5. Edge Cases & Ràng buộc (Edge Cases & Constraints)
-- **Edge cases cần xử lý**:
-  - **Ký tự đặc biệt XML trong ASCII art & MOTD** (`<`, `>`, `&`, `"`, `'`): Phải escape XML đúng chuẩn để file SVG luôn là valid XML (tránh hỏng ảnh trên GitHub).
-  - **Không có token khi chạy local**: Hỗ trợ cờ `--offline` dùng dữ liệu mẫu deterministic để phát triển/kiểm thử SVG không cần mạng; ở chế độ online mà thiếu cả `PROFILE_TOKEN` lẫn `GITHUB_TOKEN`, báo lỗi hướng dẫn rõ ràng thay vì crash khó hiểu.
-  - **GitHub API lỗi / rate-limit / timeout**: Không ghi đè làm hỏng các file SVG hiện có; trả exit code khác 0 để GitHub Actions báo lỗi rõ ràng.
-  - **Người dùng chưa có commit hôm nay (Streak calculation)**: Tính `CurrentStreak` đúng cả khi hôm nay chưa commit (tính nối tiếp từ hôm qua nếu hôm qua có commit) và xử lý trường hợp 0 contribution không chia cho 0 khi tính `%` ngôn ngữ.
-  - **Chuỗi dài / MOTD dài**: Tự động cắt gọn (truncate với `...`) hoặc tính chiều rộng/chiều cao SVG động theo độ dài dòng để chữ không bị tràn khung CRT.
-  - **Vòng lặp vô hạn trong GitHub Actions**: Bot commit dùng `[skip ci]` và workflow chỉ trigger theo `cron`, `workflow_dispatch`, hoặc `push` vào code/config (`cmd/**`, `internal/**`, `profile.config.json`, `.github/workflows/**`) — bỏ qua `assets/**` và `README.md`.
-- **Ràng buộc kỹ thuật / vận hành**:
-  - **GitHub SVG CSP**: GitHub render SVG qua `camo.githubusercontent.com` với chính sách chặn `<script>` và chặn tải font/tài nguyên ngoài; mọi SVG phải thuần tĩnh (hoặc CSS inline nhẹ được phép) và self-contained.
-  - **Bảo mật & Quyền riêng tư**: Không bao giờ log token, không commit `.env`/secret, và không bao giờ hiển thị tên/URL của bất kỳ private repo nào trong SVG hay README.
-  - **Hiệu năng**: Generator chạy hoàn tất trong `< 3s` (online) và `< 200ms` (offline).
+## 5. Edge Cases & Ràng buộc
+- XML special chars (`<`, `>`, `&`, `"`, `'`) in config text must be escaped so every SVG stays valid XML.
+- Long name/role/tagline/spec values are truncated with `...` (rune-based) to fit the 840px panel.
+- No token locally: `--offline` uses the deterministic fixture; online mode without any token prints a clear error.
+- GitHub API errors, rate limits, timeouts or a malformed calendar date return a non-zero exit without touching existing generated files.
+- Current streak is correct when today has no contribution yet; language percentages never divide by zero.
+- Heatmap: partial first week, 365 vs 371 days and leap years are laid out by date into at most 53 columns; empty or all-zero data renders cleanly.
+- CI loop protection: bot commits carry `[skip ci]` and the workflow triggers only on `cron`, `workflow_dispatch`, or pushes to `cmd/**`, `internal/**`, `profile.config.json`, `.github/workflows/**` (not `assets/**` or `README.md`).
+- GitHub SVG CSP: no `<script>`, external fonts, stylesheets or images; everything static and self-contained.
+- Privacy: never log tokens, never commit secrets, never emit private repo names or URLs.
+- Performance: generator finishes in under 3s online and under 200ms offline.
 
 ## 6. Tiêu chí hoàn thành tổng thể (Acceptance Criteria)
-- [ ] Chạy `go run ./cmd/gen-profile --offline` sinh ra `assets/banner.svg`, `assets/neofetch.svg` (đều là XML SVG hợp lệ, chuẩn màu Classic Hacker CRT) và `README.md` tham chiếu đúng tất cả assets.
-- [ ] Chạy chế độ online (dùng token GitHub thực tế) kéo thành công stats thật của `khoatadev`, tính đúng commits, stars, repos, followers, streak và mini terminal bar chart Top Languages mà không làm lộ tên repo private.
-- [ ] File `profile.config.json` cho phép sửa nhanh MOTD/Quote, ASCII art và các trường Neofetch rồi chạy lại generator thấy cập nhật ngay.
-- [ ] Workflow `.github/workflows/update-profile.yml` hợp lệ cú pháp YAML, tích hợp đủ `Platane/snk` (CRT palette) + Go generator + idempotent auto-commit chống lặp vô hạn.
-- [ ] Toàn bộ kiểm tra tự động (`gofmt`, `go vet ./...`, `go test -race ./...`, `go build ./...`) đều pass không lỗi.
+- [ ] `go run ./cmd/gen-profile --offline` sinh `assets/header.svg`, `assets/sheet.svg`, `assets/activity.svg` (XML hợp lệ, rộng 840, có khối `prefers-color-scheme: light`) và `README.md` nhúng đúng 3 asset theo thứ tự.
+- [ ] Chế độ online kéo được stats thật (commits, stars, repos, followers, streak, languages, calendar) mà không lộ tên repo private.
+- [ ] Sửa `header.tagline` hoặc `specs` trong `profile.config.json` rồi chạy lại generator thì SVG cập nhật.
+- [ ] Heatmap hiển thị 53 tuần đúng vị trí thứ, mức tứ phân vị, ngày cao điểm màu cam, tổng và chú giải; dữ liệu rỗng vẫn render sạch.
+- [ ] Workflow `.github/workflows/update-profile.yml` hợp lệ, có test guard + generator + idempotent auto-commit `[skip ci]`, không còn bước Action bên thứ 3 vẽ contribution graph.
+- [ ] Toàn bộ kiểm tra (`gofmt`, `go vet ./...`, `go test -race ./...`, `go build ./...`) pass.
