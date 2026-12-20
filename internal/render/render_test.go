@@ -138,80 +138,6 @@ func TestAdvanceHelpers(t *testing.T) {
 	}
 }
 
-func TestHeaderValidXMLAndContent(t *testing.T) {
-	svg := Header(testConfig(), github.OfflineFixture())
-	assertValidXML(t, []byte(svg))
-	for _, want := range []string{
-		`width="840"`, "KHOATADEV", "VN / 2026", "UPDATED 2026-01-01", `text-anchor="end"`,
-		`width="48" height="4"`, tokAcc.dark, tokBG.dark, tokFG.dark, tokMute.dark,
-		"@media (prefers-color-scheme: light)", "&amp;", "&lt;b&gt;", "&lt;&amp;&gt;",
-	} {
-		if !strings.Contains(svg, want) {
-			t.Errorf("header missing %q", want)
-		}
-	}
-	for _, bad := range forbiddenMarkup() {
-		if strings.Contains(svg, bad) {
-			t.Errorf("header contains forbidden %q", bad)
-		}
-	}
-}
-
-func TestHeaderDefaultsNameFromUsername(t *testing.T) {
-	cfg := testConfig()
-	cfg.Header.Name = ""
-	cfg.Username = "someone"
-	if svg := Header(cfg, github.OfflineFixture()); !strings.Contains(svg, ">SOMEONE<") {
-		t.Error("empty header.name should default to upper(username)")
-	}
-}
-
-func TestHeaderLongTextTruncated(t *testing.T) {
-	cfg := testConfig()
-	cfg.Header.Name = strings.Repeat("N", 80)
-	cfg.Header.Role = strings.Repeat("r", 500)
-	cfg.Header.Tagline = strings.Repeat("t", 500)
-	svg := Header(cfg, github.OfflineFixture())
-	assertValidXML(t, []byte(svg))
-	if strings.Contains(svg, strings.Repeat("r", 100)) || strings.Contains(svg, strings.Repeat("t", 100)) {
-		t.Error("role/tagline were not truncated to the panel width")
-	}
-	if strings.Contains(svg, strings.Repeat("N", 30)) {
-		t.Error("name was not truncated to leave room for the meta column")
-	}
-	if strings.Count(svg, "...") < 3 {
-		t.Error("truncated text should end with ...")
-	}
-}
-
-func TestHeaderEmptyRoleAndTaglineShrinksHeight(t *testing.T) {
-	full := testConfig()
-	empty := testConfig()
-	empty.Header.Role, empty.Header.Tagline = "", ""
-	fs, es := Header(full, github.OfflineFixture()), Header(empty, github.OfflineFixture())
-	assertValidXML(t, []byte(es))
-	if h1, h2 := svgHeight(t, fs), svgHeight(t, es); h2 >= h1 {
-		t.Errorf("empty role+tagline height %d should be below %d", h2, h1)
-	}
-	if strings.Contains(es, `fill="#6b6b6b" font-size="14"`) {
-		t.Error("tagline line should be omitted")
-	}
-}
-
-func TestHeaderNilStatsAndLocation(t *testing.T) {
-	cfg := testConfig()
-	cfg.Header.Location = ""
-	svg := Header(cfg, nil)
-	assertValidXML(t, []byte(svg))
-	if strings.Contains(svg, "UPDATED") {
-		t.Error("no stats means no updated line")
-	}
-	svg = Header(cfg, github.OfflineFixture())
-	if !strings.Contains(svg, ">2026<") {
-		t.Error("empty location should render year only")
-	}
-}
-
 func svgHeight(t *testing.T, svg string) int {
 	t.Helper()
 	var h int
@@ -222,20 +148,20 @@ func svgHeight(t *testing.T, svg string) int {
 	return h
 }
 
-func TestREADMEHeaderFirstLeftAligned(t *testing.T) {
+func TestREADMEDashboardFirstLeftAligned(t *testing.T) {
 	md := README(testConfig())
-	if !strings.HasPrefix(md, "![khoatadev profile](assets/header.svg)") {
-		t.Errorf("README must start with the header embed:\n%s", md)
+	if !strings.HasPrefix(md, "![khoatadev dashboard](assets/dashboard.svg)") {
+		t.Errorf("README must start with the dashboard embed:\n%s", md)
 	}
-	if strings.Contains(md, "<div") || strings.Contains(md, "banner") {
-		t.Errorf("README must be left-aligned without banner:\n%s", md)
+	if strings.Contains(md, "<div") || strings.Contains(md, "banner") || strings.Contains(md, "header.svg") {
+		t.Errorf("README must be left-aligned without banner or header:\n%s", md)
 	}
 }
 
 func TestWriteAtomic(t *testing.T) {
 	dir := t.TempDir()
-	p := filepath.Join(dir, "assets", "header.svg")
-	if err := WriteHeader(p, testConfig(), github.OfflineFixture()); err != nil {
+	p := filepath.Join(dir, "assets", "dashboard.svg")
+	if err := WriteDashboard(p, testConfig(), github.OfflineFixture()); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(p)
@@ -244,12 +170,12 @@ func TestWriteAtomic(t *testing.T) {
 	}
 	assertValidXML(t, data)
 	// Overwrite and make sure no temp files are left behind.
-	if err := WriteHeader(p, testConfig(), github.OfflineFixture()); err != nil {
+	if err := WriteDashboard(p, testConfig(), github.OfflineFixture()); err != nil {
 		t.Fatal(err)
 	}
 	entries, _ := os.ReadDir(filepath.Dir(p))
 	if len(entries) != 1 {
-		t.Errorf("expected only header.svg, got %d entries", len(entries))
+		t.Errorf("expected only dashboard.svg, got %d entries", len(entries))
 	}
 }
 
@@ -414,11 +340,14 @@ func TestSheetPrivacy(t *testing.T) {
 
 func TestREADMEEmbedsAllAssetsInOrder(t *testing.T) {
 	md := README(testConfig())
-	b := strings.Index(md, "](assets/header.svg)")
+	d := strings.Index(md, "](assets/dashboard.svg)")
 	n := strings.Index(md, "](assets/sheet.svg)")
 	a := strings.Index(md, "](assets/activity.svg)")
-	if b < 0 || n < 0 || a < 0 || !(b < n && n < a) {
-		t.Errorf("assets missing or out of order (header=%d sheet=%d activity=%d)", b, n, a)
+	if d < 0 || n < 0 || a < 0 || !(d < n && n < a) {
+		t.Errorf("assets missing or out of order (dashboard=%d sheet=%d activity=%d)", d, n, a)
+	}
+	if got := strings.Count(md, "!["); got != 3 {
+		t.Errorf("README must embed exactly 3 images, got %d", got)
 	}
 	if strings.Contains(md, "snake") {
 		t.Errorf("README must not reference the snake:\n%s", md)
@@ -430,13 +359,17 @@ func TestGeneratedAssetsExactlyThree(t *testing.T) {
 	if err != nil {
 		t.Skipf("assets/ not generated: %v", err)
 	}
-	if len(entries) != 3 {
-		t.Errorf("assets/ must contain exactly header, sheet and activity SVGs, got %d entries", len(entries))
+	var names []string
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	if strings.Join(names, ",") != "activity.svg,dashboard.svg,sheet.svg" {
+		t.Errorf("assets/ must contain exactly dashboard, sheet and activity SVGs, got %v", names)
 	}
 }
 
 func TestGeneratedAssetsValid(t *testing.T) {
-	for _, name := range []string{"header.svg", "sheet.svg", "activity.svg"} {
+	for _, name := range []string{"dashboard.svg", "sheet.svg", "activity.svg"} {
 		data, err := os.ReadFile(filepath.Join("..", "..", "assets", name))
 		if err != nil {
 			t.Errorf("assets/%s missing: %v", name, err)

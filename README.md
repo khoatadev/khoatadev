@@ -1,4 +1,4 @@
-![khoatadev profile](assets/header.svg)
+![khoatadev dashboard](assets/dashboard.svg)
 
 ![khoatadev spec sheet](assets/sheet.svg)
 

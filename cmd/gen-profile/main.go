@@ -61,8 +61,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
-	headerPath := filepath.Join(*outDir, "assets", "header.svg")
-	if err := render.WriteHeader(headerPath, cfg, stats); err != nil {
+	dashboardPath := filepath.Join(*outDir, "assets", "dashboard.svg")
+	if err := render.WriteDashboard(dashboardPath, cfg, stats); err != nil {
 		fmt.Fprintf(stderr, "gen-profile: %v\n", err)
 		return 1
 	}
@@ -82,6 +82,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	fmt.Fprintf(stdout, "generated %s\ngenerated %s\ngenerated %s\ngenerated %s\n",
-		headerPath, sheetPath, activityPath, readmePath)
+		dashboardPath, sheetPath, activityPath, readmePath)
 	return 0
 }
