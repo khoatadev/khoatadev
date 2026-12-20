@@ -131,10 +131,12 @@ func TestDashboardNilAndEmpty(t *testing.T) {
 		if !strings.Contains(svg, ">NO ACTIVE STREAK · 0 ACTIVE DAYS<") {
 			t.Errorf("%s: live line must show no streak", name)
 		}
-		if strings.Contains(svg, ` blink"`) {
+		// The globe satellites always blink in ice; check the cards only.
+		cards := withoutGlobe(t, svg)
+		if strings.Contains(cards, ` blink"`) {
 			t.Errorf("%s: nothing should blink", name)
 		}
-		if strings.Contains(svg, `class="acc `) || strings.Contains(svg, `class="ember `) || strings.Contains(svg, "NaN") {
+		if strings.Contains(cards, `class="acc `) || strings.Contains(cards, `class="ember `) || strings.Contains(svg, "NaN") {
 			t.Errorf("%s: no today highlight expected", name)
 		}
 		if got := strings.Count(svg, `cy="258" r="3" class="dim lit"`); got != 30 {

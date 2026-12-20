@@ -97,7 +97,8 @@ func paletteCSS(light bool) string {
 }
 
 // cosmicStyle returns the <style> element: dark palette, motion CSS, the
-// light-mode override (palette + no halo glow) and the reduced-motion block.
+// light-mode override (palette, no halo glow, light globe halo gradient) and
+// the reduced-motion block.
 // The halo rule precedes the light block so the light override wins.
 func cosmicStyle() string {
 	return "<style>" + paletteCSS(false) +
@@ -108,7 +109,7 @@ func cosmicStyle() string {
 		".lit{animation:lit .3s steps(1) backwards}" +
 		".flow{animation:flow 48s linear infinite}" +
 		".halo{filter:url(#glow)}" +
-		"@media (prefers-color-scheme: light){" + paletteCSS(true) + ".halo{filter:none}}" +
+		"@media (prefers-color-scheme: light){" + paletteCSS(true) + ".halo{filter:none}#halo stop{stop-color:" + cAcc.light + "}}" +
 		"@media (prefers-reduced-motion: reduce){.blink,.lit,.flow{animation:none}}" +
 		"</style>"
 }

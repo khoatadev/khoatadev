@@ -71,9 +71,10 @@ var (
 	langPctStyle    = cText{size: 11, anchor: "end"}
 )
 
-// Dashboard renders assets/dashboard.svg: cosmic frame, header row and all
-// seven bento cards (Row A: hero/week/this week, Row B: small LED stats,
-// Row C: specs and languages). s may be nil (zero stats, no days, no FetchedAt).
+// Dashboard renders assets/dashboard.svg: cosmic frame, wireframe globe
+// (under everything, fixed position), header row and all seven bento cards
+// (Row A: hero/week/this week, Row B: small LED stats, Row C: specs and
+// languages). s may be nil (zero stats, no days, no FetchedAt).
 func Dashboard(cfg *config.ProfileConfig, s *github.GitHubStats) string {
 	if s == nil {
 		s = &github.GitHubStats{}
@@ -84,6 +85,7 @@ func Dashboard(cfg *config.ProfileConfig, s *github.GitHubStats) string {
 
 	var b strings.Builder
 	b.WriteString(cosmicOpen(height, cfg.Username+" dashboard"))
+	b.WriteString(globe(globeCX, globeCY, globeR, globeTilt))
 	b.WriteString(dashboardHeader(cfg, s))
 	b.WriteString(heroCard(s))
 	b.WriteString(weekCard(s))
