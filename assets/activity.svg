@@ -384,7 +384,8 @@
 <circle cx="755.8" cy="147.4" r="4.6" class="l1 lit" fill="#eef3fb" fill-opacity="0.28" style="animation-delay:1134ms"/>
 <circle cx="755.8" cy="160.6" r="4.6" class="dim" fill="#c8dcff" fill-opacity="0.14"/>
 <circle cx="755.8" cy="173.8" r="4.6" class="dim" fill="#c8dcff" fill-opacity="0.14"/>
-<g filter="url(#glow)"><circle cx="769" cy="94.6" r="4.6" class="acc blink" fill="#8ec5ff"/></g>
+<circle cx="769" cy="94.6" r="4.6" class="l3 lit" fill="#eef3fb" fill-opacity="0.75" style="animation-delay:1136ms"/>
+<circle cx="769" cy="107.8" r="4" fill="none" stroke-width="1.2" class="acc-s blink" stroke="#8ec5ff"/>
 <g filter="url(#glow)"><circle cx="48" cy="210" r="3.5" class="ember" fill="#ff7a45"/></g>
 <text x="58" y="214" class="mute" fill="#8b94a8" font-family="&apos;Space Mono&apos;, &apos;JetBrains Mono&apos;, &apos;SFMono-Regular&apos;, Consolas, monospace" font-size="10" letter-spacing="1.2">PEAK 2026-12-05 · 32</text>
 <text x="766" y="214" class="mute" fill="#8b94a8" font-family="&apos;Space Mono&apos;, &apos;JetBrains Mono&apos;, &apos;SFMono-Regular&apos;, Consolas, monospace" font-size="10" letter-spacing="1.2">MORE</text>
